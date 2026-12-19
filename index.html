@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script>
+      // A refresh within the Bubu–Dudu journey starts that story from the
+      // beginning. The public tree link remains on the tree when reloaded.
+      (() => {
+        const fromDudu = new URLSearchParams(window.location.search).get("from") === "dudu";
+        if (fromDudu) document.documentElement.classList.add("from-dudu");
+        else document.documentElement.classList.add("public-tree");
+        const navigation = performance.getEntriesByType?.("navigation")[0];
+        const reloaded = navigation
+          ? navigation.type === "reload"
+          : performance.navigation?.type === performance.navigation.TYPE_RELOAD;
+        // Only the private Bubu–Dudu journey loops back to its beginning.
+        // The public tree link should stay on the tree when it is reloaded.
+        if (reloaded && fromDudu) window.location.replace("bubu.html");
+      })();
+    </script>
+    <title>ASCII Christmas Tree 2026 · @thinnd_alt.ascii</title>
+    <meta name="description" content="A glowing 3D ASCII Christmas tree with snowfall, fairy lights, presents, and holiday wishes." />
+    <meta name="theme-color" content="#03070b" />
+
+    <!-- Open Graph / Link Preview Card -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Merry Christmas 2026 · ASCII Tree" />
+    <meta property="og:description" content="Watch the 3D ASCII Christmas tree light up with snow, garlands, and presents." />
+    <meta property="og:image" content="og-preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Glowing 3D ASCII Christmas tree with ornaments, presents, and Merry Christmas 2026 banner" />
+
+    <!-- Twitter / X / iMessage fallback -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Merry Christmas 2026 · ASCII Tree" />
+    <meta name="twitter:description" content="Watch the 3D ASCII Christmas tree light up with snow, garlands, and presents." />
+    <meta name="twitter:image" content="og-preview.png" />
+
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2303070b'/%3E%3Cpath d='M32 8l6 15 16 2-12 11 3 16-13-8-13 8 3-16-12-11 16-2z' fill='%23ffe04d'/%3E%3C/svg%3E"
+    />
+
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #03070b;
+        overflow: hidden;
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      main {
+        width: 100vw;
+        height: 100dvh;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+          env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #tree-canvas {
+        display: block;
+        width: min(100%, calc(100dvh * 792 / 1036));
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        aspect-ratio: 792 / 1036;
+        cursor: pointer;
+        touch-action: manipulation;
+        user-select: none;
+      }
+
+      #intro {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(3, 7, 11, 0.86);
+        backdrop-filter: blur(2px);
+        z-index: 10;
+        cursor: pointer;
+        touch-action: manipulation;
+        padding: calc(16px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px))
+          calc(16px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+        transition: opacity 0.6s ease;
+      }
+      #intro::before {
+        content: "";
+        position: absolute;
+        inset: -12%;
+        z-index: 0;
+        opacity: 0.72;
+        pointer-events: none;
+        background-image:
+          radial-gradient(circle at 11% 22%, rgba(255, 246, 201, 0.95) 0 1px, transparent 2px),
+          radial-gradient(circle at 23% 63%, rgba(255, 215, 94, 0.85) 0 1.3px, transparent 2.3px),
+          radial-gradient(circle at 38% 15%, rgba(232, 239, 255, 0.92) 0 1px, transparent 2px),
+          radial-gradient(circle at 58% 31%, rgba(255, 230, 146, 0.9) 0 1.2px, transparent 2.2px),
+          radial-gradient(circle at 72% 77%, rgba(223, 233, 255, 0.86) 0 1px, transparent 2px),
+          radial-gradient(circle at 88% 20%, rgba(255, 214, 94, 0.92) 0 1.4px, transparent 2.4px),
+          radial-gradient(circle at 81% 48%, rgba(232, 239, 255, 0.82) 0 1px, transparent 2px);
+        animation: introStarDrift 9s ease-in-out infinite alternate;
+      }
+      .intro-glow {
+        position: absolute;
+        z-index: 0;
+        width: min(90vw, 620px);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        pointer-events: none;
+        opacity: 0.6;
+        background: radial-gradient(
+          circle,
+          rgba(255, 246, 202, 0.58) 0%,
+          rgba(255, 211, 101, 0.3) 15%,
+          rgba(255, 185, 73, 0.1) 35%,
+          transparent 68%
+        );
+        filter: blur(3px);
+        animation: introLightBreathe 4.8s ease-in-out infinite;
+      }
+
+      #intro.hide {
+        opacity: 0;
+        pointer-events: none;
+      }
+      html.public-tree #intro {
+        display: none;
+      }
+
+      /* The Bubu–Dudu handoff carries its warm starlight into this first frame. */
+      html.from-dudu #intro {
+        background:
+          rgba(3, 7, 11, 0.87);
+        animation: arrivalGlow 1.3s ease-out both;
+      }
+      html.from-dudu .intro-glow {
+        opacity: 0.76;
+        animation: handoffGlowArrival 1.3s cubic-bezier(0.2, 0.9, 0.28, 1) both,
+          introLightBreathe 4.8s ease-in-out 1.3s infinite;
+      }
+      html.from-dudu .intro-card {
+        animation: arrivalLift 0.9s cubic-bezier(0.2, 0.9, 0.28, 1) both;
+      }
+      @keyframes introStarDrift {
+        from { transform: translate3d(-4%, -3%, 0) scale(0.96); }
+        to { transform: translate3d(4%, 5%, 0) scale(1.06); }
+      }
+      @keyframes introLightBreathe {
+        0%, 100% { opacity: 0.48; transform: scale(0.86); }
+        50% { opacity: 0.82; transform: scale(1.1); }
+      }
+      @keyframes arrivalGlow {
+        from { filter: brightness(1.3); }
+        to { filter: brightness(1); }
+      }
+      @keyframes handoffGlowArrival {
+        from { opacity: 0.95; transform: scale(0.1); }
+        to { opacity: 0.58; transform: scale(0.86); }
+      }
+      @keyframes arrivalLift {
+        from { opacity: 0; transform: translateY(16px) scale(0.97); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+
+      .intro-card {
+        position: relative;
+        z-index: 1;
+        width: min(100%, 860px);
+        text-align: center;
+        font-family: Menlo, Consolas, "DejaVu Sans Mono", "Courier New", monospace;
+        color: #f5e9c8;
+        padding: 0 24px;
+      }
+
+      .intro-title {
+        font-size: clamp(28px, 7vw, 52px);
+        letter-spacing: 0.35em;
+        text-indent: 0.35em;
+        color: #ffd75e;
+        text-shadow: 0 0 24px rgba(255, 200, 80, 0.45);
+        margin-bottom: 18px;
+        max-width: 100%;
+      }
+
+      .intro-sub {
+        font-size: clamp(15px, 3.4vw, 20px);
+        color: #e8ddc0;
+        animation: introPulse 1.6s ease-in-out infinite;
+        max-width: 92vw;
+        margin-inline: auto;
+        line-height: 1.4;
+      }
+
+      .intro-hint {
+        margin-top: 26px;
+        font-size: 12px;
+        color: #7d86a0;
+        letter-spacing: 0.12em;
+      }
+
+      @keyframes introPulse {
+        0%,
+        100% {
+          opacity: 0.55;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+
+      #music-btn {
+        position: fixed;
+        left: 12px;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        z-index: 5;
+        font-family: Menlo, Consolas, "DejaVu Sans Mono", "Courier New", monospace;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        color: #cfd6ea;
+        background: rgba(10, 16, 26, 0.72);
+        border: 1px solid rgba(255, 200, 80, 0.35);
+        border-radius: 999px;
+        padding: 7px 14px;
+        cursor: pointer;
+        opacity: 0.85;
+      }
+
+      #music-btn:hover {
+        opacity: 1;
+      }
+
+      @media (max-width: 480px) {
+        .intro-card {
+          padding: 0 8px;
+        }
+        .intro-title {
+          font-size: clamp(24px, 7.4vw, 34px);
+          letter-spacing: 0.18em;
+          text-indent: 0.18em;
+          margin-bottom: 14px;
+        }
+        .intro-hint {
+          margin-top: 18px;
+          font-size: 11px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html.from-dudu #intro,
+        html.from-dudu .intro-card,
+        #intro::before,
+        .intro-glow {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <canvas id="tree-canvas" aria-label="3D ASCII Christmas Tree Animation" tabindex="0"></canvas>
+    </main>
+    <div id="intro" role="button" tabindex="0" aria-label="Open Bubu's Christmas gift">
+      <div class="intro-glow" aria-hidden="true"></div>
+      <div class="intro-card">
+        <div class="intro-title">MERRY CHRISTMAS</div>
+        <div class="intro-sub" id="intro-sub">Tap to open your gift</div>
+        <div class="intro-hint">with a little music-box tune &#9834;</div>
+      </div>
+    </div>
+    <button id="music-btn" type="button" hidden>&#9834; Music: On</button>
+    <script src="tree.js" defer></script>
+  </body>
+</html>
