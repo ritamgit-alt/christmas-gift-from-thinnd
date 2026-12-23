@@ -3,7 +3,9 @@ import {createRoot} from 'react-dom/client';
 import {createStage} from './stage';
 import {musicBox} from './music';
 
-const params=new URLSearchParams(location.search);
+// The invitation loads this bundle early and mounts it after the third tap.
+const invitationScript=document.currentScript?.hasAttribute('data-story')?document.currentScript:null;
+const params=new URLSearchParams(invitationScript?.dataset.story || location.search);
 const fromDudu=params.get('from')==='dudu';
 const recipient=(params.get('to')||'').replace(/[\p{C}<>]/gu,'').trim().slice(0,22);
 const wishes=[
@@ -37,6 +39,7 @@ function Card(){
   const root=useRef(),stage=useRef(),box=useRef(),timer=useRef();
   const [music,setMusic]=useState(false),[note,setNote]=useState(null);
   useLayoutEffect(()=>{
+    if(invitationScript)root.current.focus({preventScroll:true});
     document.title=recipient?'Merry Christmas, '+recipient:'Merry Christmas 2026';
     stage.current=createStage(root.current,fromDudu);
     box.current=musicBox(setMusic);
@@ -54,13 +57,13 @@ function Card(){
     clearTimeout(timer.current);stage.current.gift(i);
     timer.current=setTimeout(()=>setNote(i),matchMedia('(prefers-reduced-motion: reduce)').matches?0:345);
   };
-  return <main ref={root}>
+  return <main ref={root} tabIndex={-1} aria-labelledby="greeting">
     <canvas id="village" aria-hidden="true"/>
     <div id="fallback" aria-hidden="true"/>
     <canvas id="fir" aria-hidden="true"/>
     <canvas id="flakes" aria-hidden="true"/>
     <header>
-      <h1>Merry Christmas</h1>
+      <h1 id="greeting">Merry Christmas</h1>
       <div className={'year'+(recipient?' named':'')}><i/>{recipient?'For '+recipient:'2026'}<i/></div>
     </header>
     <button className="music" aria-label={music?'Pause music':'Play music'} title={music?'Pause music':'Play music'} aria-pressed={music} onClick={()=>box.current.toggleAudio()}>
@@ -77,4 +80,8 @@ function Card(){
     {note!==null&&<Wish index={note} close={()=>setNote(null)}/>}
   </main>
 }
-createRoot(document.getElementById('root')).render(<Card/>);
+function showTree(){
+  createRoot(document.getElementById('root')).render(<Card/>);
+}
+if(invitationScript)invitationScript.showTree=showTree;
+else showTree();

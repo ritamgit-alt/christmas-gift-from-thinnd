@@ -12,7 +12,7 @@ A Christmas card with a 3D fir, five wrapped wishes and a star that carries the 
 ## Sharing
 
 - Share the public tree link with anyone.
-- Share the `bubu.html` link only with the intended recipient. It opens the Bubu/Dudu story before the Christmas tree.
+- Share the `bubu.html` link only with the intended recipient. After the kisses, tap the glowing star three times. The 3D tree appears on the same page with five personal wishes. Refresh to replay the story.
 
 ## Explore the tree
 
@@ -31,7 +31,7 @@ The site is static. Serve the repository with `python3 -m http.server 8000`, the
 - `scene/parcels.js` builds the five gifts and their ribbons.
 - `scene/stage.js` fits the view to the screen and handles motion, touch and keyboard controls.
 - `scene/village.js` paints the landscape. `scene/music.js` keeps the original music box.
-- `index.html` and `winter.css` provide the page and layout. `bubu.html` remains a standalone story.
+- `index.html` and `winter.css` provide the page and layout. `bubu.html` loads the same tree after the star game.
 
 To rebuild the committed `winter.js` after a source edit, use Node.js 20 or newer.
 
