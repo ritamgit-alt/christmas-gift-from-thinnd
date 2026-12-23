@@ -1,6 +1,6 @@
 # Christmas Gift From Thinnd
 
-An interactive Christmas gift experience: a public animated ASCII tree and a private Bubu/Dudu story that leads into it.
+A Christmas card with a 3D fir, five wrapped wishes and a star that carries the Bubu/Dudu story into the snowy village.
 
 ## Live links
 
@@ -14,17 +14,35 @@ An interactive Christmas gift experience: a public animated ASCII tree and a pri
 - Share the public tree link with anyone.
 - Share the `bubu.html` link only with the intended recipient. It opens the Bubu/Dudu story before the Christmas tree.
 
+## Explore the tree
+
+Drag the tree or use the arrow keys to turn it. Press **R** to reset its angle. Tap the star to send out sparks, tap a parcel to open its card, and use the music note for the music box. Press Escape to close an open card.
+
+Append `?to=Name` to personalize the greeting. With `?to=Bubu&from=dudu`, the star rises from the invitation into the tree, and refreshing takes you back to the beginning of the story. Anyone with the invitation link can open it.
+
 ## Run locally
 
-Open `index.html` for the public tree, or open `bubu.html` for the full journey. No build step or dependencies are required.
+The site is static. Serve the repository with `python3 -m http.server 8000`, then open [the tree](http://localhost:8000/) or [the invitation](http://localhost:8000/bubu.html).
 
-## Project files
+## Edit the scene
 
-- `index.html` — public Christmas tree entry point
-- `bubu.html` — Bubu/Dudu invitation and gift handoff
-- `tree.js` — ASCII tree, interaction, and music-box logic
-- `assets/` — character animation GIFs
+- `scene/card.jsx` contains the React card, gift notes and accessible controls.
+- `scene/fir.js` generates the evergreen, glass ornaments, garland and faceted star.
+- `scene/parcels.js` builds the five gifts and their ribbons.
+- `scene/stage.js` fits the view to the screen and handles motion, touch and keyboard controls.
+- `scene/village.js` paints the landscape. `scene/music.js` keeps the original music box.
+- `index.html` and `winter.css` provide the page and layout. `bubu.html` remains a standalone story.
+
+To rebuild the committed `winter.js` after a source edit, use Node.js 20 or newer.
+
+```sh
+cd scene
+npm ci
+npm run build
+```
+
+[Design and rendering notes](scene/DESIGN.md)
 
 ## License
 
-Released under the [MIT License](LICENSE).
+[MIT](LICENSE). See [dependency notices](scene/NOTICE.txt) and the font licenses in `assets/`.

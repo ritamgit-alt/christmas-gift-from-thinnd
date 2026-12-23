@@ -1,0 +1,80 @@
+import React, {useLayoutEffect,useRef,useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {createStage} from './stage';
+import {musicBox} from './music';
+
+const params=new URLSearchParams(location.search);
+const fromDudu=params.get('from')==='dudu';
+const recipient=(params.get('to')||'').replace(/[\p{C}<>]/gu,'').trim().slice(0,22);
+const wishes=[
+  'If I could wrap up a hug, you’d be opening it right now.',
+  'Save me a dance, even if it’s just in the kitchen.',
+  'My favourite part of Christmas is getting to share it with you.',
+  'Here’s to the little things we’ll still be laughing about next Christmas.',
+  'I’d pick you again, in every winter.'
+];
+const extras=[
+  'May you always have a warm place to come home to.',
+  'Here’s to long dinners and one more story before everyone goes home.',
+  'I hope the new year brings you a reason to smile every day.',
+  'May there always be someone to save you the last slice.',
+  'A little Christmas magic to keep in your pocket all year.'
+];
+function Wish({index,close}){
+  const ref=useRef();
+  useLayoutEffect(()=>{const el=ref.current;el.showModal();return ()=>el.close()},[]);
+  return <dialog ref={ref} aria-labelledby="dear" onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}>
+    <article>
+      <button className="close" aria-label="Close wish" onClick={close}>×</button>
+      <span className="seal" aria-hidden="true">♥</span>
+      <h2 id="dear">{recipient?'Dear '+recipient+',':'A Christmas wish'}</h2>
+      <p>{(fromDudu?wishes:extras)[index]}</p>
+      <div className="signed">{fromDudu?'With love, Dudu':'Merry Christmas'}</div>
+    </article>
+  </dialog>
+}
+function Card(){
+  const root=useRef(),stage=useRef(),box=useRef(),timer=useRef();
+  const [music,setMusic]=useState(false),[note,setNote]=useState(null);
+  useLayoutEffect(()=>{
+    document.title=recipient?'Merry Christmas, '+recipient:'Merry Christmas 2026';
+    stage.current=createStage(root.current,fromDudu);
+    box.current=musicBox(setMusic);
+    const keyboard=e=>{
+      if(document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return;
+      if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+        e.preventDefault();stage.current.turn(e.key==='ArrowRight'?1:-1);
+      }
+      if(e.key.toLowerCase()==='r')stage.current.reset();
+    };
+    window.addEventListener('keydown',keyboard);
+    return ()=>{clearTimeout(timer.current);stage.current.destroy();box.current.destroy();window.removeEventListener('keydown',keyboard)}
+  },[]);
+  const open=i=>{
+    clearTimeout(timer.current);stage.current.gift(i);
+    timer.current=setTimeout(()=>setNote(i),matchMedia('(prefers-reduced-motion: reduce)').matches?0:345);
+  };
+  return <main ref={root}>
+    <canvas id="village" aria-hidden="true"/>
+    <div id="fallback" aria-hidden="true"/>
+    <canvas id="fir" aria-hidden="true"/>
+    <canvas id="flakes" aria-hidden="true"/>
+    <header>
+      <h1>Merry Christmas</h1>
+      <div className={'year'+(recipient?' named':'')}><i/>{recipient?'For '+recipient:'2026'}<i/></div>
+    </header>
+    <button className="music" aria-label={music?'Pause music':'Play music'} title={music?'Pause music':'Play music'} aria-pressed={music} onClick={()=>box.current.toggleAudio()}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {music?<path d="M9 5v14M15 5v14" strokeWidth="3"/>:<><path d="M9 17V6L20 3v12M9 10l11-3"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/></>}
+      </svg>
+    </button>
+    <button className="star-btn" title="Light up the star" aria-label="Light up the star" onClick={()=>stage.current.star()}/>
+    {wishes.map((_,i)=><button key={i} className="present" aria-label={'Unwrap present '+(i+1)} onClick={()=>open(i)}/>)}
+    <footer>
+      <svg viewBox="0 0 32 19" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 6C-4 9 2 14 15 14S34 9 27 6M11 10l5 4-5 4M22 4C18 3 14 3 10 4"/></svg>
+      <span className="turn">Drag to turn</span><b aria-hidden="true">✦</b><span>Tap a present</span>
+    </footer>
+    {note!==null&&<Wish index={note} close={()=>setNote(null)}/>}
+  </main>
+}
+createRoot(document.getElementById('root')).render(<Card/>);

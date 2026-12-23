@@ -1,0 +1,61 @@
+@font-face{font-family:Vibes;src:url(assets/great-vibes.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Instrument;src:url(assets/instrument.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box}
+html,body,#root,main{margin:0;width:100%;height:100%;overflow:hidden}
+body{background:#050e24;color:#fff4ce;font-family:Instrument,system-ui,sans-serif}
+main{position:relative;isolation:isolate;touch-action:pinch-zoom;user-select:none;cursor:grab;height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+main:active{cursor:grabbing}
+main.still{cursor:default}
+.still footer svg{display:none}
+canvas,#fallback,header,footer{position:absolute;pointer-events:none}
+#village,#flakes{width:100%;height:100%;inset:0}
+#fallback{display:none;left:50%;top:calc(var(--floor) - 3.35 * var(--s));translate:-50% -50%;width:calc(7.7 * var(--s));height:calc(8.6 * var(--s));background:url(assets/evergreen.webp) center / contain no-repeat}
+.still #fallback{display:block}
+header{width:100%;top:calc(env(safe-area-inset-top) + 2.8dvh);text-align:center}
+h1,.signed{font-family:Vibes,'Snell Roundhand',cursive;font-weight:400}
+h1{margin:0;font-size:min(10.2dvh,12.4vw);line-height:1.16;text-shadow:0 2px 6px #38243780,0 0 23px #ffc1674a}
+.year{display:flex;align-items:center;justify-content:center;gap:14px;color:#ffda8a;font:normal min(2.2dvh,4.7vw) Georgia,serif;letter-spacing:.4em;text-indent:.4em}
+.year.named{font-style:italic;letter-spacing:.045em;font-size:min(2.65dvh,5vw);text-indent:0}
+.year i{width:min(7vw,72px);height:1px;background:linear-gradient(to right,#ffd79b00,#ffc867);position:relative}
+.year i:after{content:'';position:absolute;right:0;top:-2px;width:5px;height:5px;background:#ffe19b;transform:rotate(45deg)}
+.year i:last-child{transform:rotate(180deg)}
+button{cursor:pointer;appearance:none;color:inherit;background:none;border:none;padding:0;position:absolute;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid #fff4bb;outline-offset:3px;box-shadow:0 0 14px #f4ba47}
+.music{width:44px;height:44px;top:max(calc(env(safe-area-inset-top) + 14px),2.6dvh);right:max(2.2vw,13px,env(safe-area-inset-right));border-radius:50%;display:grid;place-items:center;background:#091832bf;border:1px solid #ffe4a97a;transition:background .3s ease}
+.music:hover,.music[aria-pressed=true]{background:#684535b0;border-color:#fff1b7}
+.music svg{width:22px}
+.star-btn,.present{translate:-50% -50%;border-radius:35%}
+.star-btn{left:50%;top:var(--cap);border-radius:50%}
+.star-btn:hover,.present:hover{background:radial-gradient(closest-side,#ffe4a52e,transparent)}
+footer{display:flex;gap:.7em;justify-content:center;align-items:center;color:#243452;width:100%;bottom:calc(env(safe-area-inset-bottom) + 2.8dvh);font-size:clamp(13px,1.9dvh,18px);font-weight:550;letter-spacing:.01em}
+footer svg{width:1.46em}
+footer b{font-size:.76em;color:#795125}
+dialog{padding:0;border:none;color:#542537;width:min(87vw,405px);max-height:88dvh;background:#fff8e9;box-shadow:0 24px 80px #02061e5e;border-radius:8px;cursor:auto;text-align:center;overflow:auto}
+dialog::backdrop{background:#04112791;backdrop-filter:blur(5px)}
+article{border:1px solid #d6ae6e;outline:1px solid #dfbe82;outline-offset:4px;padding:clamp(24px,6dvh,55px) 25px 24px;margin:14px}
+.close{right:12px;top:11px;width:44px;height:44px;font:26px Georgia;color:#884d4b}
+.close:focus-visible{outline:2px solid #bb845a;outline-offset:-6px}
+.seal{display:inline-grid;place-items:center;background:#ad2036;color:#ffdfa9;box-shadow:0 2px 0 #730d34;border:3px double #f29d62;width:44px;height:44px;border-radius:50%;font-size:23px}
+h2{font:italic 24px Georgia,serif;margin:20px auto 10px;overflow-wrap:anywhere}
+article p{font:20px/1.53 Georgia,serif;margin:0 auto 23px}
+.signed{font-size:32px;color:#b11f38}
+@media (max-aspect-ratio: 79/100){
+  header{top:calc(env(safe-area-inset-top) + 5.2dvh)}
+  h1{font-size:min(13vw,8dvh)}
+  .year{margin-top:5px}
+  .music{top:calc(env(safe-area-inset-top) + 8px);right:7px;width:40px;height:40px}
+  footer{bottom:calc(env(safe-area-inset-bottom) + 4.5dvh)}
+}
+@media (max-height:520px){
+  header{top:calc(env(safe-area-inset-top) + 1.4dvh)}
+  footer{bottom:calc(env(safe-area-inset-bottom) + 1dvh);font-size:12px}
+  .year,.year.named{font-size:clamp(10px,2.4dvh,14px)}
+  .music{width:38px;height:38px;top:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+  dialog[open]{animation:lift .32s ease-out both}
+  .arrival #village,.arrival header,.arrival footer,.arrival .music,.arrival #flakes{animation:appear 1.3s ease-out both}
+  .arrival header,.arrival footer{animation-delay:.62s}
+  @keyframes lift{from{transform:translateY(24px) scale(.93);opacity:0}}
+  @keyframes appear{from{opacity:0}}
+}
