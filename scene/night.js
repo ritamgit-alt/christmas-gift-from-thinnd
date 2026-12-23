@@ -42,7 +42,7 @@ export function paintNight(canvas,w,h,dpr,ground,scale){
     const x=random()*w,y=random()*h*.425,r=.23+random()**5*1.04;
     disk(x,y,r,'rgba(221,238,255,'+(.35+.6*random())+')');
   }
-  const x=w*.5+Math.min(.33*w,2.24*scale),y=ground-6.04*scale;
+  const x=w*.5+Math.min(.33*w,2.24*scale),y=ground-6.30*scale;
   const moon=scale*.295;
   const glow=gradient(c.createRadialGradient(x,y,0,x,y,moon*6.8),[
     [0,'#f8fcffda'],[.17,'#e5f1ff77'],[.44,'#d7eaff36'],[1,'#accaff00']]);
@@ -50,7 +50,7 @@ export function paintNight(canvas,w,h,dpr,ground,scale){
   c.shadowBlur=moon*.34*dpr;c.shadowColor='#eef6ff';disk(x,y,moon,'#f2f7ff');c.shadowBlur=0;
   // Ridges and the line of pines on the far shore.
   for(let row=0;row<3;row++){
-    const base=h*(.375+row*.046),step=Math.max(5,scale*(.24-row*.054));
+    const base=h*(.357+row*.046),step=Math.max(5,scale*(.24-row*.054));
     c.beginPath();c.moveTo(-2,h);
     for(let i=-step;i<w+step;i+=step){
       const v=base+Math.sin(i/w*10+row)*h*.014+Math.sin(i/w*19+row*2)*h*.012;

@@ -133,7 +133,7 @@ export function buildFir(scene,compact) {
   }
   for(let j=0;j<(compact?515:710);j++){
     const y=.78+rand()*5.43;
-    const distance=rad(y)*(.76+rand()*.29)+(j%5===0?rand()*.50:0);
+    const distance=rad(y)*(.76+rand()*.29)+(j%4===0?rand()*.68:0);
     lamps.push([radial(rand()*tau,distance,y),.42+rand()*.72,rand()*tau]);
   }
   const pointGeo=new T.BufferGeometry();
@@ -154,14 +154,14 @@ export function buildFir(scene,compact) {
     void main(){
       bright=.72+.28*sin(glow.y+time*2.15);
       flare=pow(max(0.,sin(glow.y*6.+time*1.3)),28.)+flash;
-      gl_PointSize=px*glow.x*(.39+.2*flare);
+      gl_PointSize=px*glow.x*(.46+.21*flare);
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }`,
     fragmentShader:`varying float bright,flare;
     void main(){
       vec2 uv=abs(gl_PointCoord-.5)*2.;
       float d=length(uv);
-      float rays=exp(-min(uv.x,uv.y)*40.-d*4.5)*(.51+flare);
+      float rays=exp(-min(uv.x,uv.y)*40.-d*4.5)*(.77+flare);
       vec3 c=vec3(.19,.57,1.)*exp(-d*d*6.)*.29+vec3(.35,.76,1.)*exp(-d*10.)*1.35;
       c+=vec3(.95,1.,1.)*(rays+1.6*(1.-smoothstep(.049,.18,uv.x+uv.y)));
       gl_FragColor=vec4(c*bright,clamp(c.b*.51,0.,1.));

@@ -1,5 +1,6 @@
 import React, {useLayoutEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
+import {Decorate} from './decorate';
 import {createStage} from './stage';
 import {musicBox} from './music';
 
@@ -36,12 +37,12 @@ function Wish({index,close}){
   </dialog>
 }
 function Card(){
-  const root=useRef(),stage=useRef(),box=useRef(),timer=useRef();
+  const reader=useRef(),root=useRef(),stage=useRef(),box=useRef(),timer=useRef();
   const [music,setMusic]=useState(false),[note,setNote]=useState(null);
   useLayoutEffect(()=>{
     if(invitationScript)root.current.focus({preventScroll:true});
     document.title=recipient?'Merry Christmas, '+recipient:'Merry Christmas 2026';
-    stage.current=createStage(root.current,fromDudu);
+    stage.current=createStage(root.current,fromDudu,slot=>reader.current?.(slot));
     box.current=musicBox(setMusic);
     const keyboard=e=>{
       if(document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -73,6 +74,7 @@ function Card(){
     </button>
     <button className="star-btn" title="Light up the star" aria-label="Light up the star" onClick={()=>stage.current.star()}/>
     {wishes.map((_,i)=><button key={i} className="present" aria-label={'Unwrap present '+(i+1)} onClick={()=>open(i)}/>)}
+    <Decorate stage={stage} fromDudu={fromDudu} reader={reader}/>
     <footer>
       <svg viewBox="0 0 32 19" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 6C-4 9 2 14 15 14S34 9 27 6M11 10l5 4-5 4M22 4C18 3 14 3 10 4"/></svg>
       <span className="turn">Drag to turn</span><b aria-hidden="true">✦</b><span>Tap a present</span>

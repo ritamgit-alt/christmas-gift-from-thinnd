@@ -48,19 +48,8 @@ export const giftSpecs=[
 ];
 
 export function parcels(scene,fir) {
-  const {material,gold,berry,tree}=fir;
+  const {material,gold,berry}=fir;
   const silk=material(0xffdea1,28,0xffcb71);
-  const ruby=material(0xd91532,32,0xff8242);
-  const ornament=bow(ruby,.74);
-  for(let i=0;i<10;i++){
-    const y=[1.55,2.95,4.59,3.8,2,1.26,3.25,4.95,2.45,5.48][i];
-    const a=[-.48,.6,-.62,2.65,-2.62,1.7,-1.47,1.98,-.19,.33][i];
-    const r=2.48*(1-(y-.87)/5.49)**.8+.18;
-    const b=ornament.clone();
-    b.position.set(Math.sin(a)*r,y,Math.cos(a)*r);
-    b.rotation.set(.15,a,.12*Math.sin(i*12.7));
-    tree.add(b);
-  }
   return giftSpecs.map(([x,z,w,h,ang,color],i)=>{
     const ribbon=[gold,gold,berry,silk,gold][i];
     const group=new T.Group(), lid=new T.Group();
