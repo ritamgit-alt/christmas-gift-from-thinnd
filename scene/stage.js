@@ -1,12 +1,12 @@
 import * as T from 'three';
 import {buildFir} from './fir';
 import {parcels,giftSpecs} from './parcels';
-import {paintVillage} from './village';
+import {paintNight} from './night';
 
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
 const ease=t=>1-(1-clamp(t))**3;
 const TAU=Math.PI*2;
-export function createStage(root,fromDudu) {
+export function createStage(root,fromDudu,onNote) {
   const bg=root.querySelector('#village'),canvas=root.querySelector('#fir'),fx=root.querySelector('#flakes');
   const ctx=fx.getContext('2d'), target=root.querySelector('.star-btn');
   const buttons=Array.from(root.querySelectorAll('.present'));
@@ -17,6 +17,25 @@ export function createStage(root,fromDudu) {
   const particles=[],flakes=Array.from({length:320},()=>({
     x:Math.random(),y:Math.random(),size:Math.random()**3,phase:Math.random()*TAU
   }));
+  let notes=[],exploded=-10,settle=0;
+  const point=new T.Vector3();
+  // Project a front-facing slot through the same camera as the tree.
+  function nearest(x,y,kind){
+    if(!renderer)return null;
+    let best=null,dist=kind==='read'?Math.max(18,scale*.32):Math.max(48,scale*.92);
+    for(const [slot,{pos}] of fir.decorations.slots.entries()){
+      const hasNote=notes.some(n=>n.slot===slot);
+      if(kind==='read'?!hasNote:hasNote)continue;
+      point.copy(pos).applyMatrix4(fir.tree.matrixWorld);
+      if(point.z<-.01)continue;
+      point.project(camera);
+      const dx=width*.5+point.x*canvas.clientWidth*.5-x;
+      const dy=ground-3.35*scale-point.y*canvas.clientHeight*.5-y;
+      const d=Math.hypot(dx,dy);
+      if(d<dist){best=slot;dist=d}
+    }
+    return best;
+  }
   function fallback(){
     root.classList.add('still');
     canvas.style.display='none';
@@ -82,7 +101,7 @@ export function createStage(root,fromDudu) {
       b.style.width=px(Math.max(39,w*scale));
       b.style.height=px(Math.max(44,h*scale*1.26));
     });
-    paintVillage(bg,width,height,dpr,ground,scale);
+    paintNight(bg,width,height,dpr,ground,scale);
     fx.width=width*dpr;fx.height=height*dpr;
     ctx.setTransform(dpr,0,0,dpr,0,0);
     rescale();dirty=true;
@@ -97,16 +116,26 @@ export function createStage(root,fromDudu) {
     }
     if(particles.length>240) particles.splice(0,particles.length-240);
   }
+  const flake=document.createElement('canvas');
+  flake.width=flake.height=48;
+  const fc=flake.getContext('2d'),glow=fc.createRadialGradient(24,24,0,24,24,24);
+  glow.addColorStop(0,'#fff');glow.addColorStop(.31,'#eef5ffd9');glow.addColorStop(1,'#e3efff00');
+  fc.fillStyle=glow;fc.fillRect(0,0,48,48);
   function snow(dt){
     ctx.clearRect(0,0,width,height);
     ctx.fillStyle='#fffcf3';
-    const count=Math.min(320,Math.round(width*height/4820+61));
+    const count=Math.min(320,Math.round(width*height/3760+68));
     for(let j=0;j<count;j++){
       const f=flakes[j],s=f.size;
       const x=(width*f.x+Math.sin(elapsed*.37+f.phase)*18+elapsed*5)%(width+15);
       const y=(height*f.y+elapsed*(11+s*23))%(height+12)-6;
       ctx.globalAlpha=(.28+s*.5)*(.87+Math.sin(f.phase+elapsed)*.13);
-      ctx.beginPath();ctx.arc(x,y,.58+s*1.62,0,TAU);ctx.fill();
+      if(s>.18){
+        const r=1+s*7.5;
+        ctx.drawImage(flake,x-r,y-r,r*2,r*2);
+      }else{
+        ctx.beginPath();ctx.arc(x,y,.63+s*3,0,TAU);ctx.fill();
+      }
     }
     ctx.globalAlpha=1;
     for(let j=particles.length-1;j>=0;j--){
@@ -154,6 +183,12 @@ export function createStage(root,fromDudu) {
         const bump=state.quiet?0:Math.sin(clamp(age/.69)*Math.PI);
         b.lid.position.y=b.h*.836+bump*.51;b.lid.rotation.z=bump*.29;
       }
+      const u=clamp((elapsed-exploded)/1.94);
+      const distance=Math.sin(Math.PI*Math.pow(u,.57))**2;
+      if(u<1||settle){
+        fir.decorations.position(u<1?distance:0);
+        settle=u<1;
+      }
       renderer.render(scene,camera);
       // Bound the pixel cost when the device cannot sustain the initial resolution.
       if(!state.quiet&&!state.grab)slowFrames=Math.max(0,slowFrames+(dt>.051?1:-1));
@@ -184,7 +219,7 @@ export function createStage(root,fromDudu) {
     if(!document.hidden){dirty=true;frame=requestAnimationFrame(draw)}
   }
   function down(e){
-    if(e.button!==0||state.grab||e.target.closest('button,dialog'))return;
+    if(e.button!==0||state.grab||e.target.closest('button,dialog,aside,nav,form,footer'))return;
     state.grab={x:e.clientX,ox:e.clientX,y:e.clientY,id:e.pointerId,time:e.timeStamp,moved:false};
     state.velocity=0;root.setPointerCapture(e.pointerId);
   }
@@ -199,7 +234,11 @@ export function createStage(root,fromDudu) {
   function end(e){
     const g=state.grab;
     if(!g||g.id!==e.pointerId)return;
-    if(!g.moved&&e.type==='pointerup')burst(e.clientX,e.clientY);
+    if(!g.moved&&e.type==='pointerup'){
+      const slot=nearest(e.clientX,e.clientY,'read');
+      if(slot!==null)onNote(slot);
+      else burst(e.clientX,e.clientY);
+    }
     if(e.timeStamp-g.time>100)state.velocity=0;
     state.grab=null;state.lastDrag=elapsed;
   }
@@ -213,6 +252,29 @@ export function createStage(root,fromDudu) {
   const observer=new ResizeObserver(resize);observer.observe(root);
   resize();visibility();
   return {
+    decorate(items){
+      notes=items;
+      fir?.decorations.decorate(notes);
+      refresh();
+    },
+    slot(x,y){
+      if(!renderer){
+        if(x!==undefined&&(Math.abs(x-width/2)>scale*2.35||y<ground-scale*6||y>ground-scale))return null;
+        return Array.from({length:32},(_,i)=>i).find(i=>!notes.some(n=>n.slot===i));
+      }
+      if(x!==undefined)return nearest(x,y,'place');
+      return nearest(width/2,ground-3.65*scale,'place')??
+        fir.decorations.slots.findIndex((s,i)=>!notes.some(n=>n.slot===i));
+    },
+    focus(slot){
+      const pos=fir?.decorations.slots[slot]?.pos;
+      if(!pos)return;
+      state.yaw=-Math.atan2(pos.x,pos.z);state.velocity=0;state.lastDrag=elapsed;refresh();
+    },
+    scatter(){
+      if(state.quiet||!renderer)return;
+      exploded=elapsed;burst(width/2,ground-3.2*scale,86);refresh();
+    },
     star(){
       state.hit=elapsed;
       burst(width*.5,ground-scale*6.61,88);

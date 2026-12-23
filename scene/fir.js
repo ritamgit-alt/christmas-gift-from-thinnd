@@ -1,3 +1,4 @@
+import {ornaments} from './ornaments';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -36,9 +37,9 @@ export function buildFir(scene,compact) {
     xyz.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);
     for(const k of lum) rgb.push(tint.r*k,tint.g*k,tint.b*k);
   }
-  const greens=['#136055','#146054','#16715d','#176451','#146459','#227965'].map(col);
-  const frost=col('#bee2ed');
-  const radius=t=>2.48*Math.pow(1-t,.80);
+  const greens=['#135941','#114633','#155337','#186844','#13502f','#26764a'].map(col);
+  const frost=col('#498360');
+  const radius=t=>2.30*Math.pow(1-t,.88);
   function shoot(a,b,side,size,shade,snow){
     const tint=greens[Math.floor(rand()*greens.length)];
     const peak=a.clone().lerp(b,.62);
@@ -46,15 +47,15 @@ export function buildFir(scene,compact) {
     const left=peak.clone().addScaledVector(side,-size*.49),right=peak.clone().addScaledVector(side,size*.49);
     tri(a,left,b,tint,[.12*shade,.53*shade,.9*shade]);
     tri(a,right,b,tint,[.1*shade,.28*shade,.8*shade]);
-    const n=compact?5:7;
+    const n=compact?7:9;
     for(let i=0;i<n;i++){
       const u=i/n, taper=1-u*.72;
       const start=a.clone().lerp(b,u);
       start.y+=size*.14*Math.sin(u*Math.PI);
       const end=a.clone().lerp(b,Math.min(1,u+.36));
-      const shoulder=a.clone().lerp(b,u+.17*taper);
+      const shoulder=a.clone().lerp(b,u+.115*taper);
       for(const s of [-1,1]){
-        const v=end.clone().addScaledVector(side,s*size*taper*(.51+rand()*.32));
+        const v=end.clone().addScaledVector(side,s*size*taper*(.53+rand()*.46));
         v.y+=size*(.32*rand()-.18);
         const lum=shade*(.65+rand()*.55);
         tri(start,v,shoulder,tint,[.16*lum,(.64+u*.58)*lum,.28*lum]);
@@ -95,7 +96,7 @@ export function buildFir(scene,compact) {
         for(const s of [-1,1]){
           const q=along(Math.min(1,u+.18)).addScaledVector(side,len*s*(.65+rand()*.47)).addScaledVector(forward,.055);
           q.y+=jitter(.26)-.09;
-          const snowy=(k>=n-3 && rand()<.52);
+          const snowy=(k>=n-3 && rand()<.21);
           shoot(p,q,side,len*.65,shade*(u+.19),snowy);
           if(k>n*.4){
             const tuft=q.clone().lerp(p,.32).addScaledVector(forward,len*.48);
@@ -106,7 +107,7 @@ export function buildFir(scene,compact) {
       }
       const final=tip.clone().addScaledVector(forward,.14);
       final.y+=.09;
-      shoot(along(.78),final,side,.21-t*.09,shade,rand()<.52);
+      shoot(along(.78),final,side,.21-t*.09,shade,rand()<.21);
     }
   }
   const foliage=new T.BufferGeometry();
@@ -115,73 +116,25 @@ export function buildFir(scene,compact) {
   tree.add(new T.Mesh(foliage,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})));
   add(new T.CylinderGeometry(.065,.19,6.32,12),material(0x482636),V(0,3.16,0));
 
-  // Glossy glass baubles with a soft horizon, reflected windows and a gold cap.
-  const balls=[],lamps=[],used=[];
-  const palette=['#e60c29','#ffd359','#bc0828','#ffc64b','#fff1cc','#de1436','#d78a1f'];
+  const lamps=[];
+  const rad=y=>radius(Math.max(0,Math.min(.999,(y-.87)/5.49)))+.045;
+  const decorations=ornaments(tree,rad,gold);
 
-  function rad(y){return radius(Math.max(0,Math.min(.999,(y-.87)/5.49)))+.045}
-  const baubleMat=new T.ShaderMaterial({
-    vertexShader:`varying vec3 N,C;
-    void main(){
-      C=instanceColor;N=normalize(normalMatrix*mat3(instanceMatrix)*normal);
-      gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
-    }`,
-    fragmentShader:`varying vec3 N,C;
-    void main(){
-      vec3 n=normalize(N);
-      float facing=max(n.z,0.);
-      float l=clamp(dot(n,normalize(vec3(-.6,.65,.68))),0.,1.);
-      vec3 color=C*(.16+.94*l+.45*max(0.,-n.y-.3));
-      color+=vec3(.84,.72,.57)*pow(1.-facing,3.)*.8;
-      color+=vec3(.9,.64,.34)*pow(max(0.,dot(n,normalize(vec3(.78,-.29,.58)))),18.)*.45;
-      color+=vec3(1.,.96,.79)*pow(max(0.,dot(n,normalize(vec3(-.34,.51,.82)))),38.)*1.4;
-      color+=vec3(.97,.87,.65)*pow(max(0.,dot(n,normalize(vec3(.53,.43,.74)))),80.)*.7;
-      gl_FragColor=vec4(color,1.);
-      #include <colorspace_fragment>
-    }`
-  });
-  for(let i=0;i<11;i++){
-    const y=1.04+i*.46;
-    const n=Math.ceil(rad(y)*3.95);
-    for(let j=0;j<n;j++){
-      const a=(j+jitter(.42)+i*.428)*tau/n;
-      const Y=y+jitter(.24),sz=(.114+rand()*.078)*(1-.29*i/10);
-      let p=radial(a,rad(Y)+.029,Y);
-      if(used.some(v=>v.distanceTo(p)<.33))continue;
-      used.push(p);
-      const shade=palette[(j+i*3)%palette.length];
-      balls.push([p,sz,shade]);
-      add(new T.CylinderGeometry(sz*.25,sz*.3,sz*.32,7),gold,p.clone().add(V(0,sz*1.08,0)));
-      // Each hanger reaches back from the cap into the nearest bough.
-      const hook=p.clone().add(V(0,sz+.10,0));
-      add(new T.CylinderGeometry(.008,.008,.18,4),gold,hook);
-      const stem=radial(a,-.42,-.01);
-      add(new T.CylinderGeometry(.019,.011,stem.length(),5),material(0x154e38,2,0),hook.clone().add(V(0,.086,0)).addScaledVector(stem,.5),
-        new T.Quaternion().setFromUnitVectors(V(0,1,0),stem.normalize()));
-    }
-  }
-  const ballBatch=new T.InstancedMesh(new T.SphereGeometry(1,18,14),baubleMat,balls.length);
-  balls.forEach(([p,s,c],i)=>{
-    ballBatch.setMatrixAt(i,new T.Matrix4().makeScale(s,s,s).setPosition(p));
-    ballBatch.setColorAt(i,col(c));
-  });
-  tree.add(ballBatch);
-
-  // Visible gold cord and little pools of amber light.
-  const cord=[],count=compact?202:234;
-  const turns=5.84;
+  // The thin glass spiral catches the cold light separately from the bulbs.
+  const cord=[],count=200,turns=3.63;
   for(let i=0;i<=count;i++){
-    const t=1-Math.sqrt(1-i/count),a=t*tau*turns+.36;
-    const y=1.025+t*5.12+.135*Math.sin(3*a+.65)*(.98-.55*t);
-    const r=rad(y)+.119+.028*Math.sin(a*8);
-    const p=radial(a,r,y);
-    cord.push(p);
-    lamps.push([p,.78+rand()*.55,rand()*tau]);
+    const t=i/count,a=t*tau*turns+.18,y=1.02+t*5.15;
+    cord.push(radial(a,rad(y)+.18,y));
   }
-  add(new T.TubeGeometry(new T.CatmullRomCurve3(cord),480,.014,5,false),material(0xe4a844),V(0,0,0));
-  for(let i=0;i<(compact?150:235);i++){
-    const y=.68+rand()*5.36;
-    lamps.push([radial(rand()*tau,rad(y)*(.76+.23*rand()),y),.47+rand()*.56,rand()*tau]);
+  const path=new T.CatmullRomCurve3(cord);
+  for(const [size,opacity,ink] of [[.048,.18,0x208eff],[.021,.76,0x51c4ff],[.009,1,0xddfaff]]){
+    const material=new T.MeshBasicMaterial({color:ink,opacity,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+    tree.add(new T.Mesh(new T.TubeGeometry(path,350,size,6,false),material));
+  }
+  for(let j=0;j<(compact?515:710);j++){
+    const y=.78+rand()*5.43;
+    const distance=rad(y)*(.76+rand()*.29)+(j%5===0?rand()*.50:0);
+    lamps.push([radial(rand()*tau,distance,y),.42+rand()*.72,rand()*tau]);
   }
   const pointGeo=new T.BufferGeometry();
   pointGeo.setAttribute('position',new T.Float32BufferAttribute(lamps.flatMap(([p])=>p.toArray()),3));
@@ -199,19 +152,19 @@ export function buildFir(scene,compact) {
     vertexShader:`attribute vec2 glow;
     uniform float px,time,flash;varying float bright,flare;
     void main(){
-      bright=.83+.17*sin(glow.y+time*2.15);
+      bright=.72+.28*sin(glow.y+time*2.15);
       flare=pow(max(0.,sin(glow.y*6.+time*1.3)),28.)+flash;
-      gl_PointSize=px*glow.x*(.53+.16*flare);
+      gl_PointSize=px*glow.x*(.39+.2*flare);
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }`,
     fragmentShader:`varying float bright,flare;
     void main(){
       vec2 uv=abs(gl_PointCoord-.5)*2.;
       float d=length(uv);
-      float rays=exp(-min(uv.x,uv.y)*72.-d*4.8)*flare;
-      vec3 c=vec3(1.,.43,.09)*exp(-d*d*6.)*.37+vec3(1.,.61,.14)*exp(-d*10.)*1.25;
-      c+=vec3(1.,.92,.66)*(rays+1.5*(1.-smoothstep(.064,.119,d)));
-      gl_FragColor=vec4(c*bright,clamp(c.r*.43,0.,1.));
+      float rays=exp(-min(uv.x,uv.y)*40.-d*4.5)*(.51+flare);
+      vec3 c=vec3(.19,.57,1.)*exp(-d*d*6.)*.29+vec3(.35,.76,1.)*exp(-d*10.)*1.35;
+      c+=vec3(.95,1.,1.)*(rays+1.6*(1.-smoothstep(.049,.18,uv.x+uv.y)));
+      gl_FragColor=vec4(c*bright,clamp(c.b*.51,0.,1.));
     }`
   });
   tree.add(new T.Points(pointGeo,lightMaterial));
@@ -246,5 +199,5 @@ export function buildFir(scene,compact) {
     tree.add(new T.Mesh(mergeGeometries(parts),mat));
     for(const p of parts)p.dispose();
   }
-  return {tree,star,uniforms,gold,berry,material};
+  return {tree,star,uniforms,gold,berry,material,decorations};
 }
