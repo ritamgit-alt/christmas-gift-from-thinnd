@@ -93,7 +93,7 @@ article p{font:20px/1.53 Georgia,serif;margin:0 auto 23px}
   .palette button:hover .orb{scale:1.1}
 }
 .ghost{width:35px;position:fixed;top:-18px;left:-18px;z-index:5;box-shadow:0 0 20px #c5efffaa}
-.toast:not(:empty){position:absolute;pointer-events:none;left:50%;bottom:16%;translate:-50%;background:#030b20ed;padding:10px 15px;border-radius:10px;width:max-content;max-width:85vw;text-align:center}
+.toast:not(:empty){position:absolute;pointer-events:none;left:50%;bottom:28%;translate:-50%;background:#030b20ed;padding:10px 15px;border-radius:10px;width:max-content;max-width:85vw;text-align:center}
 .paper{width:min(330px,90vw);border:2px solid #daebf9;outline:1px solid #7399b5;outline-offset:-5px;background:#fff;color:#17233c;box-shadow:0 16px 70px #0005}
 .paper::backdrop{background:#010a2099;backdrop-filter:blur(3px)}
 .paper>div{padding:25px}
@@ -134,4 +134,12 @@ article p{font:20px/1.53 Georgia,serif;margin:0 auto 23px}
 }
 @media(max-height:430px) and (max-width:635px){
  .decor .open-tray{font-size:0;gap:0;padding:0}
+}
+/* Leave the bottom row of gifts unobstructed on shorter phones. */
+@media(max-height:670px) and (max-width:929px){
+ .decor{--low:calc(env(safe-area-inset-bottom) + 6px);--top:calc(env(safe-area-inset-top) + 4px)}
+ .decor .copy,.decor .scatter,.decor .open-tray{height:clamp(34px,6.6dvh,41px);min-height:0}
+ .messages:not(.expanded){width:35px;left:max(5px,env(safe-area-inset-left))}
+ .messages:not(.expanded) .message-toggle{height:33px}
+ .music{top:calc(env(safe-area-inset-top) + 4px);right:max(5px,env(safe-area-inset-right));width:35px;height:35px}
 }
