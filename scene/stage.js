@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {buildFir} from './fir';
 import {parcels,giftSpecs} from './parcels';
+import {slots,palette} from './ornaments';
 import {paintNight} from './night';
 
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
@@ -21,16 +22,15 @@ export function createStage(root,fromDudu,onNote) {
   const point=new T.Vector3();
   // Project a front-facing slot through the same camera as the tree.
   function nearest(x,y,kind){
-    if(!renderer)return null;
     let best=null,dist=kind==='read'?Math.max(18,scale*.32):Math.max(48,scale*.92);
-    for(const [slot,{pos}] of fir.decorations.slots.entries()){
+    for(const [slot,{pos}] of slots.entries()){
       const hasNote=notes.some(n=>n.slot===slot);
       if(kind==='read'?!hasNote:hasNote)continue;
-      point.copy(pos).applyMatrix4(fir.tree.matrixWorld);
+      point.copy(pos);
+      if(renderer)point.applyMatrix4(fir.tree.matrixWorld);
       if(point.z<-.01)continue;
-      point.project(camera);
-      const dx=width*.5+point.x*canvas.clientWidth*.5-x;
-      const dy=ground-3.35*scale-point.y*canvas.clientHeight*.5-y;
+      const dx=width*.5+point.x*scale-x;
+      const dy=ground-(3.35+(point.y-3.35-.1*point.z)/Math.sqrt(1.01))*scale-y;
       const d=Math.hypot(dx,dy);
       if(d<dist){best=slot;dist=d}
     }
@@ -123,6 +123,17 @@ export function createStage(root,fromDudu,onNote) {
   fc.fillStyle=glow;fc.fillRect(0,0,48,48);
   function snow(dt){
     ctx.clearRect(0,0,width,height);
+    // Match the static render's orthographic projection on non-WebGL devices.
+    if(!renderer)for(const {slot,color} of notes){
+      const {pos,size}=slots[slot];
+      if(pos.z<0)continue;
+      const x=width*.5+pos.x*scale,y=ground-(3.35+(pos.y-3.35-.1*pos.z)/Math.sqrt(1.01))*scale;
+      const r=size*scale;
+      const tint=ctx.createRadialGradient(x-.35*r,y-.45*r,0,x,y,r);
+      tint.addColorStop(0,'white');tint.addColorStop(.21,palette[color]);tint.addColorStop(.78,palette[color]);tint.addColorStop(1,'#243047');
+      ctx.fillStyle=tint;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+      ctx.fillStyle='#fffbec';ctx.fillRect(x-.3*r,y+.55*r,.6*r,.86*r);
+    }
     ctx.fillStyle='#fffcf3';
     const count=Math.min(320,Math.round(width*height/3760+68));
     for(let j=0;j<count;j++){
@@ -225,7 +236,7 @@ export function createStage(root,fromDudu,onNote) {
   }
   function move(e){
     const g=state.grab;
-    if(!g||g.id!==e.pointerId||!renderer)return;
+    if(!g||g.id!==e.pointerId)return;
     const dx=e.clientX-g.x,step=dx/(scale*2.15);
     if(Math.hypot(e.clientX-g.ox,e.clientY-g.y)>5)g.moved=true;
     state.yaw+=step;state.velocity=clamp(step*1000/Math.max(14,e.timeStamp-g.time),-2.6,2.6);
@@ -258,13 +269,9 @@ export function createStage(root,fromDudu,onNote) {
       refresh();
     },
     slot(x,y){
-      if(!renderer){
-        if(x!==undefined&&(Math.abs(x-width/2)>scale*2.35||y<ground-scale*6||y>ground-scale))return null;
-        return Array.from({length:32},(_,i)=>i).find(i=>!notes.some(n=>n.slot===i));
-      }
       if(x!==undefined)return nearest(x,y,'place');
       return nearest(width/2,ground-3.65*scale,'place')??
-        fir.decorations.slots.findIndex((s,i)=>!notes.some(n=>n.slot===i));
+        slots.findIndex((s,i)=>s.pos.z>0&&s.pos.y>1.55&&!notes.some(n=>n.slot===i));
     },
     focus(slot){
       const pos=fir?.decorations.slots[slot]?.pos;

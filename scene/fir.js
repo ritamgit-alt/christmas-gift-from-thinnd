@@ -1,4 +1,4 @@
-import {ornaments} from './ornaments';
+import {ornaments,radius,rad} from './ornaments';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -39,7 +39,6 @@ export function buildFir(scene,compact) {
   }
   const greens=['#135941','#114633','#155337','#186844','#13502f','#26764a'].map(col);
   const frost=col('#498360');
-  const radius=t=>2.30*Math.pow(1-t,.88);
   function shoot(a,b,side,size,shade,snow){
     const tint=greens[Math.floor(rand()*greens.length)];
     const peak=a.clone().lerp(b,.62);
@@ -117,8 +116,7 @@ export function buildFir(scene,compact) {
   add(new T.CylinderGeometry(.065,.19,6.32,12),material(0x482636),V(0,3.16,0));
 
   const lamps=[];
-  const rad=y=>radius(Math.max(0,Math.min(.999,(y-.87)/5.49)))+.045;
-  const decorations=ornaments(tree,rad,gold);
+  const decorations=ornaments(tree,gold);
 
   // The thin glass spiral catches the cold light separately from the bulbs.
   const cord=[],count=200,turns=3.63;

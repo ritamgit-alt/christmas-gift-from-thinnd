@@ -1,5 +1,5 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
-import {palette,colors} from './ornaments';
+import {palette,colors,slots} from './ornaments';
 
 const limit=10;
 const shared=location.hash.startsWith('#notes=');
@@ -9,7 +9,7 @@ function read(key){
     const raw=shared?decodeURIComponent(location.hash.slice(7)):localStorage.getItem(key);
     if(!raw||raw.length>5000)return [];
     const items=JSON.parse(raw);
-    const valid=(n,i)=>Number.isInteger(n.slot)&&n.slot>=0&&n.slot<92&&
+    const valid=(n,i)=>Number.isInteger(n.slot)&&n.slot>=0&&n.slot<slots.length&&
       Number.isInteger(n.color)&&!!palette[n.color]&&typeof n.text==='string'&&n.text.length<=120&&
       items.findIndex(x=>x.slot===n.slot)===i;
     if(Array.isArray(items)&&items.length<=limit&&items.every(valid))return items;
@@ -138,7 +138,8 @@ export function Decorate({stage,fromDudu,reader}){
       <form onSubmit={e=>{
         e.preventDefault();
         const text=e.currentTarget.elements.note.value.trim();
-        if(text)save([...items.filter(n=>n.slot!==edit.slot),{...edit,text}]);
+        if(!text){e.currentTarget.elements.note.value="";e.currentTarget.reportValidity();return}
+        save([...items.filter(n=>n.slot!==edit.slot),{...edit,text}]);
       }}>
         <textarea name="note" aria-label="Bauble note" defaultValue={edit.text} maxLength={120} placeholder="Write your message" required/>
         <p>Anyone with a copied link can read these notes.</p>

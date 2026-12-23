@@ -5,7 +5,9 @@ export const palette=['#d41435','#f65da2','#ff8a32','#edb545','#ffe660','#33a86a
 export const colors=['Red','Pink','Orange','Gold','Yellow','Green','Teal','Sky','Blue','Purple','Silver','White'];
 
 // Stable slots keep notes on the same branches across devices and quality levels.
-export function ornaments(tree,rad,gold){
+export const radius=t=>2.30*Math.pow(1-t,.88);
+export const rad=y=>radius(Math.max(0,Math.min(.999,(y-.87)/5.49)))+.045;
+function buildSlots(){
   const slots=[],tau=2*Math.PI;
   let seed=295;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -21,6 +23,11 @@ export function ornaments(tree,rad,gold){
         slots.push({pos,size,color,phase:rand()*tau});
     }
   }
+  return slots;
+}
+export const slots=buildSlots();
+
+export function ornaments(tree,gold){
   const glass=new T.ShaderMaterial({
     vertexShader:`varying vec3 N,C;
     void main(){

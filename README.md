@@ -1,6 +1,6 @@
 # Christmas Gift From Thinnd
 
-A Christmas card with a 3D fir, five wrapped wishes and a star that carries the Bubu/Dudu story into the snowy village.
+A Christmas card with a 3D fir, five wrapped wishes and a star that carries the Bubu/Dudu story under the northern lights.
 
 ## Live links
 
@@ -18,6 +18,10 @@ A Christmas card with a 3D fir, five wrapped wishes and a star that carries the 
 
 Drag the tree or use the arrow keys to turn it. Press **R** to reset its angle. Tap the star to send out sparks, tap a parcel to open its card, and use the music note for the music box. Press Escape to close an open card.
 
+Open **Decorate** on a phone, or use the colours on the right on desktop. Drag a colour onto a branch or tap it for automatic placement. Add up to ten notes. Select a note from **Christmas messages** to edit or remove it. **Explode** scatters the baubles and returns them to their branches.
+
+Ordinary visits store notes in this browser, separately for the public and story trees. Copying a link puts a snapshot of the notes into its URL fragment. Anyone with that link can read them. Edits to a shared tree update the current URL and do not change another person's copy. There is no public message database.
+
 Append `?to=Name` to personalize the greeting. With `?to=Bubu&from=dudu`, the star rises from the invitation into the tree, and refreshing takes you back to the beginning of the story. Anyone with the invitation link can open it.
 
 ## Run locally
@@ -27,10 +31,11 @@ The site is static. Serve the repository with `python3 -m http.server 8000`, the
 ## Edit the scene
 
 - `scene/card.jsx` contains the React card, gift notes and accessible controls.
-- `scene/fir.js` generates the evergreen, glass ornaments, garland and faceted star.
+- `scene/fir.js` generates the evergreen, light spiral and faceted star.
+- `scene/ornaments.js` places the baubles. `scene/decorate.jsx` handles notes, sharing and decoration controls.
 - `scene/parcels.js` builds the five gifts and their ribbons.
 - `scene/stage.js` fits the view to the screen and handles motion, touch and keyboard controls.
-- `scene/village.js` paints the landscape. `scene/music.js` keeps the original music box.
+- `scene/night.js` paints the landscape. `scene/music.js` keeps the original music box.
 - `index.html` and `winter.css` provide the page and layout. `bubu.html` loads the same tree after the star game.
 
 To rebuild the committed `winter.js` after a source edit, use Node.js 20 or newer.
