@@ -9,7 +9,7 @@ function Icon({type}){
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[type]}/></svg>
 }
 
-export function Decorate({stage}){
+export function Decorate({stage,hung}){
   const [tray,setTray]=useState(false);
   const drag=useRef(),ghost=useRef(),dock=useRef();
   useEffect(()=>{
@@ -24,7 +24,9 @@ export function Decorate({stage}){
     };
   },[]);
   function choose(color,x,y){
-    if(stage.current.place(color,x,y))setTray(false);
+    const slot=stage.current.place(color,x,y);
+    if(slot===null)return;
+    setTray(false);hung(slot);
   }
   function start(e,color){
     if(e.button!==0||drag.current)return;

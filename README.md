@@ -41,6 +41,7 @@ Swap `Mum` for any name. Heads up: the story isn't locked, so anyone with the ma
 | Tap a present | A random wish. You'll see all 12 before any repeat |
 | Tap the big star three times | Shooting stars. Make a wish |
 | Drag a bauble onto a branch | It hangs there and the tree lights up. 12 colours. On phones, tap **Decorate** first |
+| Tap any bauble 🔍 (`?to=` links only) | You zoom right in and can leave a private note on it. Baubles with a note get a little paper tag |
 | Tap the music button | Jingle Bells, music box edition |
 | Hit **Explode** 💥 | Branches and baubles everywhere. It puts itself back together in about 6 seconds. Iconic |
 
@@ -48,6 +49,8 @@ Swap `Mum` for any name. Heads up: the story isn't locked, so anyone with the ma
 
 - **Sound:** most browsers stay quiet until you tap something. On iPhones with iOS 16.4 or later, it's meant to play even on silent, so maybe not in a lecture.
 - **Your decorations stay put:** colours are saved in your own browser. Other people won't see them.
+- **Notes are private, like actually private:** they stay in the browser you wrote them in. Not in the link, not online. So they won't show up on Mum's phone, and clearing your browser data deletes them.
+- **Bubu's tree has no notes.** The ending of the story stays exactly how it was.
 - **No app, no sign-up, no ads, no trackers.** Just vibes.
 - **Reduced motion:** if your device asks for less movement, the card listens.
 - **No 3D support?** You get a still version of the tree, and the gifts, music and colours still work.
@@ -73,6 +76,7 @@ The tree has up to 5,760 needle sprays and starts with 118 baubles. It gets buil
 | `scene/foliage.js` | The evergreen branches |
 | `scene/ornaments.js` | Where the baubles go |
 | `scene/decorate.jsx` | Colour palette and dragging |
+| `scene/notes.jsx` | Private bauble notes |
 | `scene/parcels.js` | The five presents and their ribbons |
 | `scene/explosion.js` | The chaos |
 | `scene/night.js` | Sky, northern lights and snow |

@@ -8,9 +8,15 @@ The five points of the gift star reappear at the top of the fir. A luminous full
 | --- | --- | --- |
 | [Until Dawn](https://raphaelameaume.com/work/until-dawn) | Procedural geometry gives the forest variety while distant trees use simpler representations. | Build the near fir from curved sprays with a repeatable random seed. Paint the moonlit landscape once per resize. |
 | [Merry Wish](https://discourse.threejs.org/t/merry-wish-interactive-3d-christmas-wish-tree-3d-musical-holiday-cards-in-the-browser/98404) | A touch-controlled tree carries messages in ornaments. | Let the tree turn under a finger while the five parcels stay still and easy to tap. Each opens a wish. |
-| [Elevate North](https://elevatenorth.studio/christmas-tree/) | Visitors hang baubles with short notes on a shared tree. | Offer a palette of twelve colours. Light up the fir when someone places a bauble. |
+| [Elevate North](https://elevatenorth.studio/christmas-tree/) | Visitors hang baubles with short notes on a shared tree. | Offer a palette of twelve colours. Light up the fir when someone places a bauble. On the public tree, move in on a bauble to write a note that stays in that browser. |
 | [Interactive particle tree](https://github.com/HairuFan/interactive-xmas-tree) | Particles and hand gestures animate a luminous tree. | Reserve particles for snow, sparkles and fairy lights. Use touch, mouse and keyboard so the card needs no camera access. |
 | [DecoMyTree3D](https://dev.to/mphyt101_d5ead108cad638b6/i-built-a-free-3d-christmas-tree-you-can-decorate-with-friends-no-login-pure-threejs-22n5) | Turning a decorated tree reveals ornaments from every angle. | Distribute baubles around the whole circumference, with reflections that change as the tree turns. |
+
+## Bauble notes
+
+Only the public tree (`?to=Name`) has notes. Bubu's tree never reads or writes them, and `createStage` gets no `tapped` handler there, so a tap on a bauble still just sparkles.
+
+Tapping a bauble, or hanging one, turns it to face the visitor and narrows the orthographic camera around it. The magnification grows exponentially so the approach feels even. The close-up borrows the padded full-screen buffer that the explosion uses. The note is a real dialog that hangs from the bauble on a thread, or beside it on short screens. Every way of closing it keeps the words, and clearing them removes the tag. Notes sit in `localStorage` and never enter the link or the network. Reduced motion cuts straight to the close-up, and the still tree shows a drawn bauble instead.
 
 ## Keeping the frame light
 

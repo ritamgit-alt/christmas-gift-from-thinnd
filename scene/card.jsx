@@ -5,6 +5,7 @@ import {giftSpecs} from './parcels';
 import {Decorate} from './decorate';
 import {createStage,prepareStage} from './stage';
 import {musicBox} from './music';
+import {Note,readNotes,writeNote} from './notes';
 
 // The invitation loads this bundle early, builds the scene during its star game
 // and mounts the card after the third tap.
@@ -67,10 +68,22 @@ function Card(){
   const [shower,setShower]=useState(0);
   const root=useRef(),stage=useRef(),box=useRef(),timer=useRef();
   const [music,setMusic]=useState(false),[note,setNote]=useState(null);
+  // Bauble notes belong to the public tree. Bubu's tree keeps its own ending.
+  const [notes,setNotes]=useState(()=>fromDudu?new Map():readNotes()),[look,setLook]=useState(null);
+  const lookTimer=useRef();
+  function lookAt(slot){
+    clearTimeout(lookTimer.current);clearTimeout(timer.current);
+    const color=stage.current.focus(slot);
+    if(color!==null)setLook({slot,color});
+  }
+  function putBack(text){
+    setNotes(writeNote(notes,look.slot,text));setLook(null);
+    stage.current.leave();
+  }
   useLayoutEffect(()=>{
     if(invitationScript)root.current.focus({preventScroll:true});
     document.title=recipient?'Merry Christmas, '+recipient:'Merry Christmas 2026';
-    stage.current=createStage(root.current,fromDudu,ready);
+    stage.current=createStage(root.current,fromDudu,ready,fromDudu?undefined:lookAt);
     box.current=musicBox(setMusic);
     const keyboard=e=>{
       if(document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -80,8 +93,9 @@ function Card(){
       if(e.key.toLowerCase()==='r')stage.current.reset();
     };
     window.addEventListener('keydown',keyboard);
-    return ()=>{clearTimeout(timer.current);stage.current.destroy();box.current.destroy();window.removeEventListener('keydown',keyboard)}
+    return ()=>{clearTimeout(timer.current);clearTimeout(lookTimer.current);stage.current.destroy();box.current.destroy();window.removeEventListener('keydown',keyboard)}
   },[]);
+  useLayoutEffect(()=>{if(!fromDudu)stage.current.tag([...notes.keys()])},[notes]);
   function lightStar(){
     stage.current.star();
     if(++taps.current===3){
@@ -90,7 +104,7 @@ function Card(){
     }
   }
   const open=i=>{
-    clearTimeout(timer.current);stage.current.gift(i);
+    clearTimeout(timer.current);clearTimeout(lookTimer.current);stage.current.gift(i);
     timer.current=setTimeout(()=>setNote(drawWish(deck.current)),matchMedia('(prefers-reduced-motion: reduce)').matches?0:345);
   };
   return <main ref={root} tabIndex={-1} aria-labelledby="greeting">
@@ -115,12 +129,20 @@ function Card(){
     </button>
     <button className="star-btn" title="Tap three times for shooting stars" aria-label="Light up the star" aria-description="Tap three times for shooting stars" onClick={lightStar}/>
     {giftSpecs.map((_,i)=><button key={i} className="present" aria-label={'Unwrap present '+(i+1)} onClick={()=>open(i)}/>)}
-    <Decorate stage={stage}/>
+    <Decorate stage={stage} hung={slot=>{
+      // Let the new bauble light up the fir before moving in.
+      if(!fromDudu){clearTimeout(lookTimer.current);lookTimer.current=setTimeout(()=>lookAt(slot),520)}
+    }}/>
+    {!fromDudu&&notes.size>0&&<div className="my-notes">
+      {[...notes].map(([slot,text])=><button key={slot} onClick={()=>lookAt(slot)}>Open your note: {text}</button>)}
+    </div>}
     <footer>
       <svg viewBox="0 0 32 19" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 6C-4 9 2 14 15 14S34 9 27 6M11 10l5 4-5 4M22 4C18 3 14 3 10 4"/></svg>
       <span className="turn">Drag to turn</span><b aria-hidden="true">✦</b><span>Tap a present</span>
+      {!fromDudu&&<><b aria-hidden="true">✦</b><span>Tap a bauble to leave a note</span></>}
     </footer>
     {note!==null&&<Wish message={note} close={()=>setNote(null)}/>}
+    {look&&<Note key={look.slot} text={notes.get(look.slot)||''} color={look.color} close={putBack}/>}
   </main>
 }
 let ready=null,shown=false;
