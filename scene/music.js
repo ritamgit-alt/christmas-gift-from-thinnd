@@ -63,6 +63,8 @@ export function musicBox(onChange) {
     }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
+    // iPhones mute Web Audio in silent mode unless the page asks for playback.
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
     audio.ctx = new AC();
     audio.master = audio.ctx.createGain();
     audio.master.gain.value = 0.38;
