@@ -10,6 +10,7 @@ main.still{cursor:default}
 canvas,#fallback,header,footer{position:absolute;pointer-events:none}
 .scenery{position:absolute;inset:0;pointer-events:none}
 #moon{position:absolute;pointer-events:none;left:50%;top:var(--moon-height);width:calc(4.5 * var(--s));aspect-ratio:1;translate:-50% -50%;background:radial-gradient(closest-side,#f3f6ff 0 13%,#fffffff2 14%,#eff3ff84 16%,#c9d4eb4d 40%,#bac9e400 100%);will-change:transform}
+#glow,#sleigh{display:none;left:0;top:0}
 #fallback{display:none;left:50%;top:calc(var(--floor) - 3.35 * var(--s));translate:-50% -50%;width:calc(7.7 * var(--s));height:calc(8.6 * var(--s));background:url(assets/evergreen.webp) center / contain no-repeat}
 .still #fallback{display:block}
 header{width:100%;top:calc(env(safe-area-inset-top) + 2.8dvh);text-align:center}

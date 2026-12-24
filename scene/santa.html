@@ -1,0 +1,313 @@
+<!doctype html><meta charset="utf-8"><title>Santa and his reindeer</title>
+<!-- Sculpts the pictures in ../assets/santa.webp and ../assets/reindeer.webp from
+     signed distance fields. Open it in a browser and call
+     draw(kind,frame,frames,width,height) for one picture. The site never loads it. -->
+<body style="background:#0a1429;margin:0"><script id="art" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+uniform vec2 size,origin;uniform vec3 view;uniform float phase;uniform int kind;
+out vec4 ink;
+#define PI 3.14159265
+#define TAU 6.2831853
+float h1(float n){return fract(sin(n*127.1)*43758.5453);}
+float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float n=dot(i,vec3(1,57,113));
+  return mix(mix(mix(h1(n),h1(n+1.),f.x),mix(h1(n+57.),h1(n+58.),f.x),f.y),
+             mix(mix(h1(n+113.),h1(n+114.),f.x),mix(h1(n+170.),h1(n+171.),f.x),f.y),f.z);}
+float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+float ball(vec3 p,vec3 c,float r){return length(p-c)-r;}
+float egg(vec3 p,vec3 r){float a=length(p/r),b=length(p/(r*r));return a*(a-1.)/max(b,1e-4);}
+float cone(vec3 p,vec3 a,vec3 b,float r1,float r2){
+  vec3 ba=b-a,pa=p-a;float l2=dot(ba,ba),rr=r1-r2,a2=l2-rr*rr,il2=1./l2;
+  float y=dot(pa,ba),z=y-l2;vec3 q=pa*l2-ba*y;float x2=dot(q,q),y2=y*y*l2,z2=z*z*l2,k=sign(rr)*rr*rr*x2;
+  if(sign(z)*a2*z2>k)return sqrt(x2+z2)*il2-r2;
+  if(sign(y)*a2*y2<k)return sqrt(x2+y2)*il2-r1;
+  return (sqrt(x2*a2*il2)+y*rr)*il2-r1;}
+float box(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
+float ring(vec3 p,float R,float r){return length(vec2(length(p.xy)-R,p.z))-r;}
+// Every surface carries a colour number. The nearest one wins.
+vec2 near(vec2 a,vec2 b){return a.x<b.x?a:b;}
+
+// ---- Reindeer. It faces +x with its hips at the origin's left.
+vec2 leg(vec3 p,vec3 hip,float swing,float bend,float hind){
+  vec3 knee=hip+.44*vec3(sin(swing),-cos(swing),0),ankle;
+  float low=swing+bend;
+  ankle=knee+.42*vec3(sin(low),-cos(low),0);
+  float d=cone(p,hip,knee,.15+.03*hind,.066);
+  d=smin(d,cone(p,knee,ankle,.066,.046),.05);
+  vec3 toe=ankle+.075*vec3(sin(low)+.35*cos(low),-cos(low)+.35*sin(low),0);
+  return near(vec2(d,1),vec2(cone(p,ankle,toe,.052,.066),3));
+}
+vec2 deer(vec3 p){
+  float t=phase*TAU;
+  p.y-=.06*sin(t+.6);
+  p.xy=rot(-.09*sin(t))*p.xy;
+  vec3 m=vec3(p.xy,abs(p.z));
+  // Body, chest, neck and head flow into each other.
+  float d=cone(p,vec3(-.52,.0,0),vec3(.4,.05,0),.29,.33);
+  d=smin(d,egg(p-vec3(-.6,.05,0),vec3(.31,.31,.27)),.1);
+  float nod=.05*sin(t+1.2);
+  vec3 nape=vec3(.86,.66+nod,0),skull=vec3(.97,.8+nod,0);
+  float neck=cone(p,vec3(.44,.16,0),nape,.265,.155);
+  d=smin(d,neck,.2);
+  float head=cone(p,skull,vec3(1.31,.665+nod,0),.178,.098);
+  head=smin(head,ball(p,vec3(1.36,.655+nod,0),.098),.05);
+  d=smin(d,head,.09);
+  vec2 r=vec2(d,1);
+  // Ears.
+  vec3 e=m-vec3(.86,.91+nod,.17);e.yz=rot(-.75)*e.yz;e.xy=rot(.55)*e.xy;
+  r.x=smin(r.x,egg(e-vec3(0,.11,0),vec3(.05,.15,.075)),.04);
+  // Tail and the ruff under the neck.
+  r=near(r,vec2(cone(p,vec3(-.86,.16,0),vec3(-1.02,.29+.03*sin(t*2.),0),.085,.045),2));
+  // Antlers: one long beam sweeping back and up, with three tines.
+  vec3 a0=vec3(.93,.96+nod,.07),a1=vec3(.74,1.2+nod,.2),a2=vec3(.72,1.5+nod,.32),a3=vec3(.9,1.76+nod,.36);
+  float a=cone(m,a0,a1,.036,.034);
+  a=smin(a,cone(m,a1,a2,.034,.03),.03);a=smin(a,cone(m,a2,a3,.03,.017),.03);
+  a=smin(a,cone(m,mix(a0,a1,.45),vec3(1.1,1.2+nod,.14),.03,.017),.03);
+  a=smin(a,cone(m,a1,vec3(.97,1.44+nod,.27),.03,.017),.03);
+  a=smin(a,cone(m,a2,vec3(.5,1.72+nod,.38),.029,.016),.03);
+  r=near(r,vec2(a,4));
+  // Two pairs of legs reach and gather in turn, like a rocking horse.
+  float f=t,b=t+PI*.92;
+  float s1=.5+.95*sin(f),s2=.5+.95*sin(f-.55),s3=-.42+.85*sin(b),s4=-.42+.85*sin(b-.55);
+  r=near(r,leg(p,vec3(.42,-.12,.17),s1,-1.25*pow(.5+.5*cos(f+.35),1.5)-.12,0.));
+  r=near(r,leg(p,vec3(.42,-.12,-.17),s2,-1.25*pow(.5+.5*cos(f-.2),1.5)-.12,0.));
+  r=near(r,leg(p,vec3(-.6,-.08,.17),s3+.25,-.5-.75*pow(.5+.5*cos(b+.2),1.4),1.));
+  r=near(r,leg(p,vec3(-.6,-.08,-.17),s4+.25,-.5-.75*pow(.5+.5*cos(b-.35),1.4),1.));
+  r.x-=.0;
+  // Red collar and girth with gold bells.
+  vec3 c=p-vec3(.58,.3,0);c.xy=rot(-.72)*c.xy;
+  float strap=max(abs(c.x)-.05,min(neck,d)-.028);
+  r=near(r,vec2(strap*.8,5));
+  vec3 g=p-vec3(.02,.03,0);
+  r=near(r,vec2(max(abs(g.x)-.05,cone(p,vec3(-.52,.0,0),vec3(.4,.05,0),.315,.355))*.8,5));
+  for(int i=-1;i<2;i++){
+    float w=float(i)*.62;
+    vec3 q=c-vec3(.0,-.29*cos(w),.29*sin(w));
+    r=near(r,vec2(length(q)-.062,6));
+  }
+  vec3 q=vec3(g.x,m.yz)-vec3(0,.02,.355);
+  r=near(r,vec2(length(q)-.055,6));
+  // Bridle.
+  vec3 n=p-vec3(1.2,.7+nod,0);n.xy=rot(.36)*n.xy;
+  r=near(r,vec2(max(abs(n.x)-.02,head-.016)*.8,5));
+  // Eyes and nose.
+  r=near(r,vec2(ball(m,vec3(1.085,.835+nod,.128),.034),7));
+  r=near(r,vec2(ball(p,vec3(1.445,.69+nod,0),.066),kind==1?8.:7.));
+  return r;
+}
+
+// ---- Santa's sleigh. The outline is drawn in the xy plane and has round sides.
+float seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;return length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.));}
+const int N=88;
+uniform vec2 hull[N];
+float pipe;
+float outline(vec2 p){
+  float d=dot(p-hull[0],p-hull[0]),s=1.;pipe=1e3;
+  for(int i=0,j=N-1;i<N;j=i,i++){
+    vec2 e=hull[j]-hull[i],w=p-hull[i],b=w-e*clamp(dot(w,e)/dot(e,e),0.,1.);
+    d=min(d,dot(b,b));if(i>0&&i<50)pipe=min(pipe,dot(b,b));
+    bvec3 c=bvec3(p.y>=hull[i].y,p.y<hull[j].y,e.x*w.y>e.y*w.x);
+    if(all(c)||all(not(c)))s*=-1.;
+  }
+  pipe=sqrt(pipe);return s*sqrt(d);
+}
+vec2 gift(vec3 p,float s,float paper,float bow){
+  float d=box(p,vec3(s),.02);
+  vec2 r=vec2(d,paper);
+  r=near(r,vec2(max(box(p,vec3(s+.012),.02),min(abs(p.x),abs(p.z))-s*.2),bow));
+  vec3 q=vec3(abs(p.x),p.y-s-.07,p.z);q.xy=rot(-.5)*(q.xy-vec2(.075,0));
+  return near(r,vec2(ring(q/vec3(1,.7,1),.06,.024)*.7,bow));
+}
+vec2 sleigh(vec3 p){
+  float far=box(p-vec3(0,.35,0),vec3(1.6,.95,.6),.1);if(far>.3)return vec2(far,10);
+  float o=outline(p.xy),w=.47-.05*smoothstep(.1,.9,p.y);
+  // Hollow inside, so the riders sit in it.
+  vec2 k=vec2(o+.05,abs(p.z)-w+.05);
+  float d=min(max(k.x,k.y),0.)+length(max(k,0.))-.05;
+  float hollow=max(max(o+.09,abs(p.z)-w+.07),.12-p.y);
+  d=max(d,-hollow);
+  d=max(d,-max(max(abs(p.z)-w+.07,.5-p.y),max(-p.x-1.,p.x-.78)));
+  vec2 r=vec2(d*.85,10);
+  // Gold piping along both rims, and scrollwork on the side.
+  vec3 m=vec3(p.xy,abs(p.z));
+  r=near(r,vec2(length(vec2(pipe,m.z-w+.02))-.034,6));
+  float curl=1e3;
+  vec2 u=p.xy-vec2(-.72,.22);
+  curl=min(curl,abs(length(u)-.12));
+  u=p.xy-vec2(.5,.2);curl=min(curl,abs(length(u)-.12));
+  curl=min(curl,seg(p.xy,vec2(-.68,.1),vec2(.46,.08)));
+  u=p.xy-vec2(-.11,.25);curl=min(curl,abs(abs(u.x)+abs(u.y)-.11)*.7);
+  r=near(r,vec2(length(vec2(curl,m.z-w-.005))-.02,6));
+  // Runners curl up at the front.
+  float run=seg(p.xy,vec2(-1.3,-.42),vec2(1.1,-.42));
+  vec2 v=p.xy-vec2(1.1,-.1);float turn=atan(v.x,-v.y);
+  run=min(run,turn>0.&&turn<2.75?abs(length(v)-.32):length(v-.32*vec2(sin(2.75),-cos(2.75))));
+  r=near(r,vec2(length(vec2(run,m.z-.38))-.036,6));
+  for(int i=0;i<3;i++){float x=-.78+.62*float(i);
+    r=near(r,vec2(cone(m,vec3(x-.05,-.05,.34),vec3(x+.05,-.42,.38),.032,.028),6));}
+  return r;
+}
+vec2 santa(vec3 p){
+  float t=phase*TAU;
+  vec3 m=vec3(p.xy,abs(p.z));
+  // The sack leans on the high back, with parcels peeking out.
+  float sack=egg(p-vec3(-.66,.72,0),vec3(.4,.46,.38));
+  sack=smin(sack,cone(p,vec3(-.68,1.05,0),vec3(-.72,1.2,0),.2,.27),.12);
+  sack+=.012*sin(p.x*17.+p.y*5.)*sin(p.z*15.);
+  vec2 r=vec2(sack,11);
+  r=near(r,vec2(ring((p-vec3(-.69,1.09,0)).xzy,.205,.034),6));
+  vec3 g=p-vec3(-.86,1.4,.1);g.xy=rot(.3)*g.xy;g.xz=rot(.4)*g.xz;r=near(r,gift(g,.15,12.,6.));
+  g=p-vec3(-.55,1.38,-.08);g.xy=rot(-.25)*g.xy;g.xz=rot(-.3)*g.xz;r=near(r,gift(g,.14,13.,5.));
+  g=p-vec3(-.7,1.36,.26);g.xy=rot(.08)*g.xy;g.xz=rot(.7)*g.xz;r=near(r,gift(g,.105,10.,13.));
+  // Santa. A round coat, a big beard and a hat that streams out behind.
+  p-=vec3(.12,.0,0);m=vec3(p.xy,abs(p.z));
+  float coat=egg(p-vec3(0,.68,0),vec3(.4,.46,.4));
+  coat=smin(coat,egg(p-vec3(.0,.98,0),vec3(.29,.22,.33)),.12);
+  vec3 near1=vec3(-.08,1.0,.28);
+  float wave=.42*sin(t);
+  vec3 el=near1+vec3(-.14,.13,.22),hand=el+.38*vec3(sin(wave-.12),cos(wave-.12),.08);
+  coat=smin(coat,cone(p,near1,el,.135,.125),.06);
+  coat=smin(coat,cone(p,el,mix(el,hand,.72),.125,.115),.04);
+  vec3 far=vec3(.1,1.0,-.27),rein=vec3(.62,.86,-.2);
+  coat=smin(coat,cone(p,far,rein,.135,.105),.07);
+  r=near(r,vec2(coat,14));
+  float body=egg(p-vec3(0,.68,0),vec3(.4,.46,.4));
+  r=near(r,vec2(max(abs(p.y-.7+.06*p.x)-.05,body-.022)*.8,7));
+  vec3 k=p-vec3(.4,.69,.1);k.xz=rot(-.25)*k.xz;
+  r=near(r,vec2(max(box(k,vec3(.04,.085,.1),.02),-box(k,vec3(.1,.045,.06),.01)),6));
+  vec3 cuff=mix(el,hand,.76),dir=normalize(hand-el);
+  float band=length(vec2(length((p-cuff)-dir*dot(p-cuff,dir))-.1,dot(p-cuff,dir)))-.052;
+  float fluff=.014*noise(p*26.);
+  r=near(r,vec2(band-fluff,15));
+  r=near(r,vec2(ball(p,rein-vec3(.03,-.005,0),.12)-fluff,15));
+  float mitt=ball(p,hand+dir*.05,.105);
+  mitt=smin(mitt,ball(p,hand+dir*.02+vec3(.1,.0,.0),.05),.05);
+  mitt=smin(mitt,cone(p,hand+dir*.05,hand+dir*.14,.09,.075),.04);
+  r=near(r,vec2(mitt,16));
+  r=near(r,vec2(ball(p,rein+vec3(.1,0,0),.095),16));
+  // Head.
+  vec3 h=vec3(.07,1.33,.03);
+  r=near(r,vec2(egg(p-h,vec3(.25,.255,.25)),17));
+  float beard=egg(p-h-vec3(.09,-.19,.03),vec3(.25,.27,.26));
+  beard=smin(beard,egg(p-h-vec3(.1,-.36,.04),vec3(.17,.19,.17)),.12);
+  beard=smin(beard,egg(p-h-vec3(-.07,-.05,.0),vec3(.17,.23,.275)),.08);
+  beard+=.017*sin(p.y*30.+4.*sin(p.x*13.)+3.*p.z*7.)-.02*noise(p*15.);
+  // Leave the face clear of whiskers.
+  beard=max(beard,-egg(p-h-vec3(.2,.07,.07),vec3(.22,.15,.21)));
+  r=near(r,vec2(beard*.8,15));
+  vec3 s=p-h-vec3(.24,-.055,.07);s.z=abs(s.z);
+  r=near(r,vec2(egg(s-vec3(.0,-.01,.075),vec3(.06,.05,.1))-.01*noise(p*24.),15));
+  r=near(r,vec2(ball(p,h+vec3(.29,.015,.07),.057),18));
+  vec3 y=p-h-vec3(.205,.085,.07);
+  r=near(r,vec2(ball(vec3(y.xy,abs(y.z)-.085),vec3(0),.03),7));
+  r=near(r,vec2(egg(vec3(y.x-.005,y.y-.065,abs(y.z)-.09),vec3(.035,.022,.055)),15));
+  float trim=length(vec2(length(vec2(p.x-h.x+.01+.18*(p.y-h.y-.17),p.z-h.z))-.215,p.y-h.y-.17-.12*(p.x-h.x)))-.066;
+  r=near(r,vec2(trim-fluff,15));
+  float sway=.05*sin(t+.8);
+  vec3 h0=h+vec3(-.02,.2,0),h1=h+vec3(-.12,.42,0),h2=h+vec3(-.36,.47+sway*.6,.02),h3=h+vec3(-.55,.34+sway*1.6,.04);
+  float hat=cone(p,h0,h1,.215,.14);hat=smin(hat,cone(p,h1,h2,.14,.085),.09);hat=smin(hat,cone(p,h2,h3,.085,.045),.06);
+  r=near(r,vec2(hat,14));
+  r=near(r,vec2(ball(p,h3+vec3(-.04,-.05,.0),.092)-fluff*1.4,15));
+  return r;
+}
+vec2 map(vec3 p){
+  if(kind<2)return deer(p);
+  float t=phase*TAU;
+  return near(sleigh(p),santa(p));
+}
+vec3 paint(float id,vec3 p,out float gloss,out float metal){
+  gloss=.15;metal=0.;
+  if(id<1.5){
+    // Fur darkens on top and pales under the belly, on the muzzle and the ruff.
+    gloss=.12;
+    vec3 c=mix(vec3(.29,.12,.045),vec3(.14,.054,.021),smoothstep(-.05,.32,p.y)*step(p.x,.55));
+    c=mix(c,vec3(.72,.52,.33),smoothstep(-.12,-.3,p.y)*smoothstep(.75,.4,abs(p.x))*.8);
+    c=mix(c,vec3(.62,.42,.25),smoothstep(1.2,1.36,p.x));
+    float ruff=smoothstep(.2,.0,length((p.xy-vec2(.72,.16))*vec2(1.,.62))-.16);
+    c=mix(c,vec3(.78,.6,.41),ruff*.85);
+    return c*(.9+.2*noise(p*vec3(9,30,30)));
+  }
+  if(id<2.5)return vec3(.85,.74,.6);
+  if(id<3.5){gloss=.5;return vec3(.05,.03,.025);}
+  if(id<4.5){gloss=.3;return mix(vec3(.5,.31,.16),vec3(.86,.69,.46),smoothstep(1.,1.7,p.y));}
+  if(id<5.5){gloss=.55;return vec3(.62,.02,.045);}
+  if(id<6.5){gloss=1.;metal=1.;return vec3(1.,.66,.2);}
+  if(id<7.5){gloss=1.;return vec3(.012);}
+  if(id<8.5){gloss=1.;return vec3(1.,.03,.03);}
+  if(id<10.5){gloss=.95;return vec3(.58,.012,.03);}
+  if(id<11.5){gloss=.14;return vec3(.02,.13,.075)*(.85+.3*noise(p*22.));}
+  if(id<12.5){gloss=.5;return vec3(.02,.3,.2);}
+  if(id<13.5){gloss=.4;return vec3(.85,.66,.42);}
+  if(id<14.5){gloss=.16;return vec3(.68,.018,.028);}
+  if(id<15.5){gloss=.06;return vec3(1.25,1.2,1.13);}
+  if(id<16.5){gloss=.3;return vec3(.035,.13,.085);}
+  if(id<17.5){gloss=.3;return vec3(.86,.5,.36);}
+  gloss=.4;return vec3(.9,.36,.27);
+}
+vec3 normal(vec3 p){vec2 e=vec2(.0016,-.0016);
+  return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);}
+float shade(vec3 p,vec3 l){float s=1.,t=.03;for(int i=0;i<26;i++){float d=map(p+l*t).x;s=min(s,9.*d/t);t+=clamp(d,.025,.16);if(s<.01||t>2.6)break;}return smoothstep(0.,1.,s);}
+float hush(vec3 p,vec3 n){float o=0.,w=1.;for(int i=1;i<6;i++){float h=.05*float(i);o+=(h-map(p+n*h).x)*w;w*=.72;}return clamp(1.-1.7*o,0.,1.);}
+// What the polished parts reflect: deep blue night, a warm glow and a lamp.
+vec3 night(vec3 d){vec3 c=mix(vec3(.05,.06,.12),vec3(.16,.24,.42),smoothstep(-.5,.9,d.y));
+  c+=vec3(1.,.72,.36)*2.6*pow(max(dot(d,normalize(vec3(-.35,.75,.6))),0.),26.);
+  c+=vec3(1.,.8,.55)*.8*pow(max(dot(d,normalize(vec3(.7,.35,.6))),0.),10.);
+  c+=vec3(1.,.6,.25)*.7*smoothstep(-.2,-.9,d.y);return c;}
+void main(){
+  vec2 uv=(gl_FragCoord.xy+origin)/size;
+  // view: centre x, centre y and height of the picture.
+  vec2 s=(uv-.5)*vec2(size.x/size.y,1.)*view.z;
+  float yaw=kind<2?.42:.46,tilt=.13;
+  vec3 f=-normalize(vec3(sin(yaw)*cos(tilt),sin(tilt),cos(yaw)*cos(tilt)));
+  vec3 rt=normalize(cross(f,vec3(0,1,0))),up=cross(rt,f);
+  vec3 ro=vec3(view.xy,0)+rt*s.x+up*s.y-f*4.;
+  float t=1.6;vec2 h;bool hit=false;
+  for(int i=0;i<150;i++){h=map(ro+f*t);if(h.x<.0008){hit=true;break;}t+=h.x*.82;if(t>7.)break;}
+  if(!hit){ink=vec4(0);return;}
+  vec3 p=ro+f*t,n=normal(p);float gloss,metal;
+  vec3 c=paint(h.y,p,gloss,metal);
+  float lacquer=h.y==10.?.16:1.;
+  vec3 key=normalize(vec3(-.3,.85,.62)),v=-f;
+  float ao=hush(p,n),sh=shade(p+n*.004,key);
+  float dif=max(dot(n,key),0.)*sh,sky=.5+.5*n.y;
+  // The glow that travels with them lights every edge from behind.
+  float edge=pow(1.-max(dot(n,v),0.),4.2);
+  float back=max(dot(n,normalize(vec3(-.55,.25,-.75))),0.)+max(dot(n,normalize(vec3(.35,-.75,-.3))),0.)*.6;
+  vec3 light=vec3(1.,.87,.66)*1.75*dif+mix(vec3(.4,.27,.18),vec3(.3,.38,.6),sky)*.7*ao+vec3(1.,.62,.26)*.32*max(dot(n,normalize(vec3(.6,-.3,.6))),0.)*ao;
+  vec3 col=c*light*(1.-.75*metal);
+  vec3 rf=reflect(f,n);float fr=mix(.045,1.,pow(1.-max(dot(n,v),0.),5.));
+  col+=night(rf)*mix(vec3(fr),c*1.35,metal)*gloss*mix(.4,1.,ao)*mix(1.,lacquer,.6);
+  float hl=pow(max(dot(n,normalize(key+v)),0.),mix(10.,120.,gloss));
+  col+=vec3(1.,.93,.8)*hl*gloss*sh*(.4+1.6*gloss)*(1.-.5*metal);
+  col+=vec3(1.,.73,.36)*(edge*1.5+back*edge*2.4)*lacquer*mix(.55,1.,ao);
+  if(h.y==8.)col+=vec3(1.1,.05,.03);
+  col=col*1.05;col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);
+  ink=vec4(pow(clamp(col,0.,1.),vec3(1./2.2)),1.);
+}
+</script><script>
+const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true});
+const program=gl.createProgram();
+for(const [type,code] of [[gl.VERTEX_SHADER,'#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0,1);}'],[gl.FRAGMENT_SHADER,art.textContent]]){
+  const s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+  gl.attachShader(program,s);
+}
+gl.linkProgram(program);gl.useProgram(program);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+const at=n=>gl.getUniformLocation(program,n);
+// Cut the corners off the sleigh's outline twice to make it flow.
+let hull=[[-1.44,1.12],[-1.34,1.24],[-1.14,1.16],[-1.02,.86],[-.86,.6],[-.5,.47],[-.1,.44],[.3,.45],[.62,.54],[.86,.76],[1.02,1],
+  [1.24,1.08],[1.36,.94],[1.22,.84],[1.13,.62],[1.03,.26],[.76,-.02],[.3,-.12],[-.7,-.12],[-1.14,.08],[-1.24,.58],[-1.3,.98]];
+for(let i=0;i<2;i++)hull=hull.flatMap((a,j)=>{const b=hull[(j+1)%hull.length],m=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];return [m(.25),m(.75)]});
+gl.uniform2fv(at('hull'),hull.flat());
+// kind: 0 reindeer, 1 the one with the red nose, 2 Santa in his sleigh.
+const views=[[.12,.42,3.3],[.12,.42,3.3],[-.02,.72,3.05]];
+window.draw=(kind,frame,frames,w,h)=>{
+  canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);
+  gl.uniform2f(at('size'),w,h);gl.uniform2f(at('origin'),0,0);gl.uniform1i(at('kind'),kind);
+  gl.uniform3f(at('view'),...views[kind]);gl.uniform1f(at('phase'),frame/frames);
+  gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();
+  return canvas;
+};
+</script></body>

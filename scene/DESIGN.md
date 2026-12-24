@@ -22,9 +22,17 @@ Tapping a bauble with a message, or hanging one, turns it to face the visitor an
 
 A plain white card marks each bauble that carries a message. So that a new tree doesn't look bare, `scene/wishes.js` hangs 40 wishes on the original baubles, spread out where neither a neighbour nor a present hides the tag. They are part of the page, are never sent to the service, say that they came with the card and stay out of the messages list. Each real message retires one. `tag` in `scene/ornaments.js` holds its measurements in bauble radii, for both the 3D tree and the still version.
 
+## Santa's flight
+
+The fourth tap on the star, right after the shooting stars, sends Santa across the sky. He comes up from the far ridge, passes behind the star, which flares in answer, and leaves on whichever side the moon is. The scale changes along the path, so he comes closer and then recedes. Wide screens get eight reindeer and Rudolph, and phones get four and Rudolph so that each stays readable. Taps on the star only ring until he has gone, and then the count starts again. Both trees have him.
+
+`scene/santa.html` sculpts the reindeer and the sleigh from signed distance fields, lit to match the baubles. The page itself only loads two small sheets of pictures, `assets/reindeer.webp` (16 steps of a gallop) and `assets/santa.webp` (12 steps of a wave), and only after the first tap on the star. If they don't arrive, the shooting stars come back instead.
+
+His light is what shows up the sky. Clouds and stars are already there but invisible, and appear where the glow reaches them. The glow runs from gold through rose to blue, because orange alone turns brown over a dark sky. It is drawn on a quarter-size canvas and stretched. The fir's rim light follows him too. Near the moon each reindeer fades in turn and comes apart as gold dust. Reduced motion shows the team at rest, fading in and out.
+
 ## Sound
 
-The music box in `scene/music.js` is built from oscillators. Presents and the star use five short recordings in `assets/sounds` (91 KB together), made with ElevenLabs, trimmed and filtered to remove hum. `tine` was recorded at B5 and `bell` at D#7. Changing their playback rate retunes them to notes that suit any bar of Jingle Bells. Each present has its own three notes, timed to land as its card opens. The star plays the same C major chord starting higher with each tap, and the third tap adds a cascade of chimes for the shooting stars. If a recording doesn't load, the music box's voice plays the notes instead. Taps are heard before the music is ever started, but pausing the music silences them.
+The music box in `scene/music.js` is built from oscillators. Presents and the star use five short recordings in `assets/sounds` (91 KB together), made with ElevenLabs, trimmed and filtered to remove hum. `tine` was recorded at B5 and `bell` at D#7. Changing their playback rate retunes them to notes that suit any bar of Jingle Bells. Each present has its own three notes, timed to land as its card opens. The star plays the same C major chord starting higher with each tap, and the third tap adds a cascade of chimes for the shooting stars. The fourth tap adds three more recordings, fetched after the first tap: `jingle`, `whoosh` and `hohoho`. The sleigh bells are single shakes placed on the tune's eighth notes, so they keep time with Jingle Bells when it is playing. They grow, pan across with him and fade, and the tune steps back while he speaks. If a recording doesn't load, the music box's voice plays the notes instead. Taps are heard before the music is ever started, but pausing the music silences them.
 
 ## Keeping the frame light
 
