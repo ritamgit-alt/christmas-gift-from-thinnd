@@ -127,7 +127,8 @@ function closeUp({width,safeTop,h}){
 }
 
 // `ready` holds canvases and a scene built ahead of time by prepareStage.
-// `tapped` receives the slot of a tapped bauble. Without it baubles only sparkle.
+// `tapped` gets the slot of a tapped bauble. Baubles only sparkle without it, or
+// when it returns false.
 export function createStage(root,fromDudu,ready,tapped) {
   let bg=root.querySelector('#village'),canvas=root.querySelector('#fir');
   const fx=root.querySelector('#flakes');
@@ -148,9 +149,9 @@ export function createStage(root,fromDudu,ready,tapped) {
     x:Math.random(),y:Math.random(),size:Math.random()**3,phase:Math.random()*TAU
   }));
   const scatterButton=root.querySelector('.scatter');
-  let flight=null,litAt=-10,litHeight=0,glowAnimation;
+  let noted=[],flight=null,litAt=-10,litHeight=0,glowAnimation;
   const keyName='fir-colours-v1-'+(fromDudu?'bubu':'public');
-  const placed=new Map();
+  let placed=new Map(),own=placed,taken=new Set(),shared=false,stale=false;
   try{
     const saved=JSON.parse(localStorage.getItem(keyName));
     if(Array.isArray(saved))for(const pair of saved){
@@ -160,7 +161,7 @@ export function createStage(root,fromDudu,ready,tapped) {
     }
   }catch{}
   const point=new T.Vector3();
-  let noted=[],focus=null;
+  let focus=null;
   // Screen position of a bauble at rest, or null round the back of the tree.
   function locate(slot){
     point.copy(slots[slot].pos);
@@ -183,6 +184,9 @@ export function createStage(root,fromDudu,ready,tapped) {
     return found;
   }
   function decorate(){
+    // Pieces in the air keep their places. Catch up when they are back.
+    if(flight!==null){stale=true;return}
+    stale=false;
     // The open note stands in for its own tag.
     fir?.decorations.decorate(placed,noted.filter(slot=>!focus?.open||slot!==focus.slot));
   }
@@ -191,7 +195,7 @@ export function createStage(root,fromDudu,ready,tapped) {
     const auto=x===undefined;
     let best=null,score=Infinity;
     for(const slot of slots.keys()){
-      const at=locate(slot);
+      const at=taken.has(slot)?null:locate(slot);
       if(!at)continue;
       const {sx,sy}=at;
       const distance=auto?Math.random():Math.hypot(sx-x,sy-y)/scale;
@@ -204,7 +208,7 @@ export function createStage(root,fromDudu,ready,tapped) {
     if(!best)return null;
     const {slot,sx,sy}=best;
     placed.set(slot,color);
-    try{localStorage.setItem(keyName,JSON.stringify([...placed]))}catch{}
+    if(!shared)try{localStorage.setItem(keyName,JSON.stringify([...placed]))}catch{}
     decorate();
     state.lastDrag=elapsed;state.velocity=0;
     litAt=elapsed;litHeight=slots[slot].pos.y;
@@ -430,6 +434,7 @@ export function createStage(root,fromDudu,ready,tapped) {
           root.classList.remove('impact');
           scatterButton.disabled=false;
           rescale();
+          if(stale)decorate();
         }
       }
       renderer.render(scene,camera);
@@ -479,8 +484,7 @@ export function createStage(root,fromDudu,ready,tapped) {
     if(!g||g.id!==e.pointerId)return;
     if(!g.moved&&e.type==='pointerup'){
       const slot=tapped?baubleAt(e.clientX,e.clientY):null;
-      if(slot===null)burst(e.clientX,e.clientY);
-      else tapped(slot);
+      if(slot===null||!tapped(slot))burst(e.clientX,e.clientY);
     }
     if(e.timeStamp-g.time>100)state.velocity=0;
     state.grab=null;state.lastDrag=elapsed;
@@ -496,8 +500,15 @@ export function createStage(root,fromDudu,ready,tapped) {
   resize();visibility();
   return {
     place,
-    // Hang a tag on every bauble that carries a note.
-    tag(list){noted=list;decorate();refresh()},
+    // Hang everyone's baubles over this browser's own colours, with a tag on
+    // each one that carries a message.
+    show(items){
+      shared=true;
+      placed=new Map([...own,...items.map(i=>[i.slot,i.color])]);
+      taken=new Set(items.map(i=>i.slot));
+      noted=items.filter(i=>i.text).map(i=>i.slot);
+      decorate();refresh();
+    },
     // Returns the bauble's colour, or null while the tree is in pieces.
     focus(slot){
       if(flight!==null||focus)return null;

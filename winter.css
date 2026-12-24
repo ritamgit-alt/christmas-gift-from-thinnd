@@ -159,8 +159,8 @@ article p{font:20px/1.53 Georgia,serif;margin:0 auto 23px}
 }
 
 /* A close-up of one bauble, with its note hanging below on a gold thread. */
-main>header,main>footer,main>.music,.decor{transition:opacity .45s .38s ease}
-.close-up>header,.close-up>footer,.close-up>.music,.close-up .decor{opacity:0;transition-delay:0s}
+main>header,main>footer,main>.music,.decor>*{transition:opacity .45s .38s ease}
+.close-up>header,.close-up>footer,.close-up>.music,.close-up .decor>*{opacity:0;transition-delay:0s}
 .close-up>button,.close-up .decor *{pointer-events:none}
 .note{--thread:30px;position:fixed;inset:auto;overflow:visible;outline:none;
   left:var(--bauble-x);top:calc(var(--bauble-y) + var(--bauble-r) + var(--thread));translate:-50% 0;
@@ -176,9 +176,14 @@ main>header,main>footer,main>.music,.decor{transition:opacity .45s .38s ease}
 .note textarea{grid-column:1/-1;width:100%;resize:none;border:0;outline:0;padding:0;background:repeating-linear-gradient(#0000 0 26px,#d9bd8a80 26px 27px) local;
   color:#542537;font:italic 18px/27px Georgia,serif;text-align:center;-webkit-user-select:text;user-select:text}
 .note textarea::placeholder{color:#8a6a5c}
-.note p{margin:0;font-size:12.5px;line-height:1.3;color:#76533f}
-.note button{position:static;min-width:84px;min-height:44px;border-radius:22px;background:#ad2036;color:#fff4dc;font:600 15px Instrument,system-ui,sans-serif}
-.note button:hover{background:#8f1429}
+.note textarea:focus-visible{outline:1.5px solid #cfa65a;outline-offset:5px;border-radius:2px}
+.note .words{grid-column:1/-1;min-height:108px;max-height:min(162px,34dvh);overflow:auto;margin:0;color:#542537;font:italic 19px/27px Georgia,serif;text-align:center;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.note #note-readers{margin:0;font-size:13px;line-height:1.3;color:#76533f}
+.note button{position:static;font:600 15px Instrument,system-ui,sans-serif}
+.note .done{min-width:84px;min-height:44px;border-radius:22px;background:#ad2036;color:#fff4dc}
+.note .done:hover{background:#8f1429}
+.note .words~.done{grid-column:2}
+.note .take-down{min-height:32px;font-size:13px;color:#8f1429;text-decoration:underline;text-underline-offset:3px}
 .note button:focus-visible{outline-color:#7c4a10}
 .beside .note{left:calc(var(--bauble-x) + var(--bauble-r) + var(--thread));top:var(--bauble-y);translate:0 -50%;width:306px;padding:16px 18px 14px 46px}
 .beside .note::before{clip-path:polygon(26px 0,100% 0,100% 100%,26px 100%,0 calc(100% - 34px),0 34px)}
@@ -191,6 +196,44 @@ main>header,main>footer,main>.music,.decor{transition:opacity .45s .38s ease}
   .still .note[open]{animation-delay:0s}
   @keyframes hang{from{opacity:0;transform:translateY(-26px) rotate(-5deg) scale(.86)}}
 }
-/* Keyboard and screen reader access to the notes on the tree. */
-.my-notes button{left:50%;translate:-50%;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:3;max-width:80vw;padding:10px 16px;border-radius:8px;background:#040817f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.my-notes button:not(:focus){clip-path:inset(50%);pointer-events:none}
+
+/* Everyone's messages, beside the fir on wide screens and behind a button on phones. */
+.palette button:disabled{cursor:default}
+.palette button:disabled .orb{filter:grayscale(1) brightness(.62)}
+.palette small{grid-column:1/-1;text-align:center;font-size:13px;letter-spacing:.02em;text-shadow:0 1px 3px #000}
+.messages{position:absolute;z-index:1;left:max(var(--edge),env(safe-area-inset-left));top:max(calc(env(safe-area-inset-top) + 14px),2.6dvh);
+  width:clamp(212px,18.5vw,280px);background:#040817eb;border:var(--line);border-radius:8px;box-shadow:0 3px 14px #0001}
+.decor .messages-toggle{position:relative;width:100%;min-height:46px;padding:0 14px;justify-content:flex-start;font-size:15px}
+.messages-toggle b{margin-left:auto;font-weight:500;font-size:13px;color:#ffda8a}
+.messages-toggle .bubble{display:none}
+.messages-toggle .fold{transition:rotate .25s ease;margin-left:auto}
+.messages-toggle b+.fold{margin-left:0}
+.messages:not(.expanded) .fold{rotate:-90deg}
+.messages ul{list-style:none;margin:0;padding:2px 8px 10px;max-height:min(68dvh,640px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#cde9ff55 transparent}
+.messages>p{margin:0;padding:2px 14px 16px;color:#cfdaf0}
+.decor .messages li button{position:relative;display:block;width:100%;min-height:34px;padding:7px 8px 7px 18px;border-radius:5px;text-align:start;overflow-wrap:anywhere}
+.messages li button::before{content:'';position:absolute;left:6px;top:7px;bottom:7px;width:3px;border-radius:2px;background:var(--ink)}
+.toast{position:absolute;z-index:6;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);translate:-50%;width:max-content;max-width:min(84vw,380px);padding:11px 16px;border-radius:8px;background:#040817f2;border:var(--line);text-align:center;pointer-events:none}
+.toast:empty{display:none}
+.close-up .decor>.toast{opacity:1}
+@media(min-width:930px) and (min-height:610px){
+  .close-up .decor>.messages{opacity:1}
+}
+@media(max-width:929px),(max-height:609px){
+  .messages,.messages.expanded{position:static;width:auto;background:none;border:0;box-shadow:none}
+  .decor .messages-toggle{position:absolute;left:var(--edge);bottom:var(--low);width:42px;height:42px;min-height:0;padding:0;justify-content:center;background:var(--glass);border:var(--line);border-radius:22px}
+  .messages-toggle span,.messages-toggle .fold{display:none}
+  .messages-toggle .bubble{display:block}
+  .messages-toggle b{position:absolute;margin:0;right:-5px;top:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#ad2036;color:#fff4dc;font-size:11.5px;line-height:19px;text-align:center}
+  .messages ul,.messages>p{position:absolute;z-index:3;left:var(--edge);right:var(--edge);bottom:calc(var(--low) + 54px);max-width:420px;max-height:min(52dvh,430px);padding:10px;background:#040a1cf5;border:var(--line);border-radius:12px}
+  .messages>p{padding:16px}
+  .decor .messages li button{min-height:42px;padding-top:10px;padding-bottom:10px;font-size:15px}
+}
+@media(max-height:540px) and (min-aspect-ratio:6/5){
+  .decor .open-tray{left:calc(var(--edge) + 52px)}
+  .messages ul,.messages>p{right:auto;width:min(46vw,360px);max-height:calc(100dvh - 84px)}
+}
+@media(max-height:670px) and (max-width:929px){
+  .decor .messages-toggle{height:clamp(34px,6.6dvh,41px)}
+}
+@media(prefers-reduced-motion:reduce){.messages-toggle .fold{transition:none}}

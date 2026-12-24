@@ -9,12 +9,14 @@ function Icon({type}){
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[type]}/></svg>
 }
 
-export function Decorate({stage,hung}){
+// `left` counts the baubles a visitor can still hang on the shared tree.
+export function Decorate({stage,hung,left,loading,full,children}){
+  const out=loading||left===0;
   const [tray,setTray]=useState(false);
   const drag=useRef(),ghost=useRef(),dock=useRef();
   useEffect(()=>{
     const dismiss=e=>{
-      if(e.key==='Escape'||(!e.key&&!dock.current.contains(e.target)))setTray(false);
+      if(e.key==='Escape'||(!e.key&&(!dock.current.contains(e.target)||e.target.closest('.messages'))))setTray(false);
     };
     window.addEventListener('keydown',dismiss);
     document.addEventListener('pointerdown',dismiss,true);
@@ -25,8 +27,11 @@ export function Decorate({stage,hung}){
   },[]);
   function choose(color,x,y){
     const slot=stage.current.place(color,x,y);
-    if(slot===null)return;
-    setTray(false);hung(slot);
+    if(slot===null){
+      if(x===undefined)full?.();
+      return;
+    }
+    setTray(false);hung?.(slot,color);
   }
   function start(e,color){
     if(e.button!==0||drag.current)return;
@@ -55,12 +60,14 @@ export function Decorate({stage,hung}){
   return <div className="decor" ref={dock}>
     <button className="open-tray" aria-label="Decorate" aria-expanded={tray} onClick={()=>setTray(!tray)}><Icon type="ornament"/>Decorate</button>
     <nav aria-label="Decorate the tree" className={'palette'+(tray?' expanded':'')}>
-      <span className="tip">Drag a bauble to the tree</span>
-      {palette.map((ink,i)=><button key={ink} aria-label={colors[i]+' bauble'} title={colors[i]+' bauble'}
+      <span className="tip">{loading?'Loading the tree…':left===0?'All your baubles are up':'Drag a bauble to the tree'}</span>
+      {palette.map((ink,i)=><button key={ink} aria-label={colors[i]+' bauble'} title={colors[i]+' bauble'} disabled={out}
         onPointerDown={e=>start(e,i)} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}
         onClick={e=>{if(e.detail===0)choose(i)}} style={{'--ink':ink}}><i className="orb"/></button>)}
+      {left!==undefined&&<small aria-live="polite">{left} left</small>}
     </nav>
     <i className="ghost orb" ref={ghost} hidden/>
     <button className="scatter" aria-label="Explode tree" title="Explode tree" onClick={()=>{setTray(false);stage.current.scatter()}}><Icon type="burst"/><span>Explode</span></button>
+    {children}
   </div>
 }

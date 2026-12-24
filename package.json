@@ -1,0 +1,12 @@
+{
+  "name": "christmas-gift-from-thinnd",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@vercel/blob": "3.0.1",
+    "obscenity": "0.4.6"
+  }
+}
