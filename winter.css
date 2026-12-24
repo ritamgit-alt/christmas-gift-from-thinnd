@@ -108,7 +108,7 @@ article p{font:20px/1.53 Georgia,serif;margin:0 auto 23px}
 .paper form button[type=button]{color:#a12738;background:#f6eaec}
 .decor .scatter:disabled{cursor:default;background:var(--glass);color:inherit}
 .still .scatter{display:none}
-@media(prefers-reduced-motion:reduce){.scatter{display:none}}
+@media(prefers-reduced-motion:reduce){.decor .scatter{display:none}}
 @media(prefers-reduced-motion:no-preference){
  .arrival .decor{animation:appear .72s .85s both}
 }

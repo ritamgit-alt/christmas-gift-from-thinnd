@@ -67,7 +67,7 @@ export function buildFir(scene,compact) {
   pointGeo.setAttribute('glow',new T.Float32BufferAttribute(lamps.flatMap(([,s,a])=>[s,a]),2));
   pointGeo.setAttribute('orbit',new T.Float32BufferAttribute(lamps.map((_,i)=>i>=orbitStart?1:0),1));
   pointGeo.setAttribute('drift',new T.Float32BufferAttribute(lamps.flatMap(()=>{
-    const a=rand()*tau,r=2+rand()*10;
+    const a=rand()*tau,r=3.6+rand()*9.8;
     return [Math.sin(a)*r,(rand()-.5)*7.2,Math.cos(a)*r];
   }),3));
   const uniforms={spread:{value:0},px:{value:90},time:{value:0},flash:{value:0}};
@@ -95,8 +95,9 @@ export function buildFir(scene,compact) {
       vec4 view=modelViewMatrix*vec4(p,1.);
       view.xy=(view.xy+delta.xy)*zoom;
       view.z+=delta.z;
-      gl_PointSize*=mix(1.,1.62*zoom,spread);
-      bright*=1.+.55*spread;
+      gl_PointSize*=mix(1.,1.49*zoom,spread);
+      bright*=1.+.14*spread;
+      view.y+=spread*.19*sin(time*1.7+glow.y);
       gl_Position=projectionMatrix*view;
     }`,
     fragmentShader:`varying float bright,flare;
