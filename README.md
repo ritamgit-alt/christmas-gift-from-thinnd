@@ -39,7 +39,7 @@ One link. One very important question. Kisses. A star to tap. Then a whole 3D Ch
 
 ## The lore 🐻🐼
 
-1. Dudu asks: **"Bubu, do you love Dudu?"** See the wiggling envelope? There's a letter in it. Tap it.
+1. Dudu asks: **"Bubu, do you love Dudu?"**
 2. Press **Yes, I do** for hugs and an unreasonable number of kisses.
 3. Press **No…** and Dudu cries. That's on you. (There's a **Try again** button. Use it.)
 4. Tap the glowing star three times.
@@ -51,10 +51,10 @@ Refresh to watch it all again.
 
 | Sending it to | Use | What they get |
 | --- | --- | --- |
-| Your Bubu | [the main link](https://christmas-gift-from-thinnd.vercel.app/) | The full story, a letter from Dudu in the envelope, then the tree |
+| Your Bubu | [the main link](https://christmas-gift-from-thinnd.vercel.app/) | The full story, then the tree |
 | Literally anyone else | the main link + [`?to=Mum`](https://christmas-gift-from-thinnd.vercel.app/?to=Mum) | The shared tree with their name on it, messages included |
 
-Swap `Mum` for any name. Heads up: nothing here is locked, so anyone with the main link can watch the story and read the letter. Old `bubu.html` links still work.
+Swap `Mum` for any name. Heads up: the story isn't locked, so anyone with the main link can watch it. Old `bubu.html` links still work.
 
 ## Things to do on the tree 🎁
 
