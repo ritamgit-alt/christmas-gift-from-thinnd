@@ -5,6 +5,8 @@ import {giftSpecs} from './parcels';
 import {Decorate} from './decorate';
 import {createStage,prepareStage} from './stage';
 import {musicBox} from './music';
+import {openBoard} from './board';
+import {Note,Messages} from './notes';
 
 // The invitation loads this bundle early, builds the scene during its star game
 // and mounts the card after the third tap.
@@ -67,10 +69,54 @@ function Card(){
   const [shower,setShower]=useState(0);
   const root=useRef(),stage=useRef(),box=useRef(),timer=useRef();
   const [music,setMusic]=useState(false),[note,setNote]=useState(null);
+  // The shared baubles and messages belong to the public tree. Bubu's tree never
+  // contacts the service and keeps its own ending.
+  const [board,setBoard]=useState({status:'loading',items:[],left:0});
+  const [look,setLook]=useState(null),[toast,setToast]=useState('');
+  const notes=useRef(),latest=useRef(board),lookTimer=useRef(),toastTimer=useRef();
+  latest.current=board;
+  const online=!fromDudu&&board.status==='online';
+  function say(text){
+    clearTimeout(toastTimer.current);setToast(text);
+    toastTimer.current=setTimeout(()=>setToast(''),4200);
+  }
+  // Move in on a bauble, waiting briefly if the camera is still on its way back.
+  function lookAt(slot,tries=7){
+    clearTimeout(lookTimer.current);clearTimeout(timer.current);
+    const color=stage.current.focus(slot);
+    if(color!==null)setLook({slot,color});
+    else if(tries)lookTimer.current=setTimeout(()=>lookAt(slot,tries-1),150);
+  }
+  function tapped(slot){
+    const {status,items,left,keeper}=latest.current,item=items.find(i=>i.slot===slot);
+    // A bare bauble that nobody has claimed can still carry a message.
+    if(status!=='online'||!(item?item.text||item.mine||keeper:left>0))return false;
+    lookAt(slot);
+    return true;
+  }
+  function putBack(text){
+    const {slot,color}=look,item=board.items.find(i=>i.slot===slot);
+    if(!item&&text)notes.current.hang(slot,color,text);
+    else if(item?.mine&&text!==item.text)notes.current.write(slot,text);
+    setLook(null);stage.current.leave();
+  }
+  function takeDown(){
+    notes.current.remove(look.slot);
+    setLook(null);stage.current.leave();
+  }
+  function hung(slot,color){
+    if(!online)return;
+    notes.current.hang(slot,color);
+    // Let the new bauble light up the fir before moving in.
+    clearTimeout(lookTimer.current);
+    lookTimer.current=setTimeout(()=>lookAt(slot),520);
+  }
+  const looked=look&&board.items.find(i=>i.slot===look.slot);
   useLayoutEffect(()=>{
     if(invitationScript)root.current.focus({preventScroll:true});
     document.title=recipient?'Merry Christmas, '+recipient:'Merry Christmas 2026';
-    stage.current=createStage(root.current,fromDudu,ready);
+    stage.current=createStage(root.current,fromDudu,ready,fromDudu?undefined:tapped);
+    if(!fromDudu)notes.current=openBoard(setBoard,say);
     box.current=musicBox(setMusic);
     const keyboard=e=>{
       if(document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -80,8 +126,9 @@ function Card(){
       if(e.key.toLowerCase()==='r')stage.current.reset();
     };
     window.addEventListener('keydown',keyboard);
-    return ()=>{clearTimeout(timer.current);stage.current.destroy();box.current.destroy();window.removeEventListener('keydown',keyboard)}
+    return ()=>{clearTimeout(timer.current);clearTimeout(lookTimer.current);clearTimeout(toastTimer.current);notes.current?.close();stage.current.destroy();box.current.destroy();window.removeEventListener('keydown',keyboard)}
   },[]);
+  useLayoutEffect(()=>{if(online)stage.current.show(board.items)},[board]);
   function lightStar(){
     stage.current.star();
     if(++taps.current===3){
@@ -90,7 +137,7 @@ function Card(){
     }
   }
   const open=i=>{
-    clearTimeout(timer.current);stage.current.gift(i);
+    clearTimeout(timer.current);clearTimeout(lookTimer.current);stage.current.gift(i);
     timer.current=setTimeout(()=>setNote(drawWish(deck.current)),matchMedia('(prefers-reduced-motion: reduce)').matches?0:345);
   };
   return <main ref={root} tabIndex={-1} aria-labelledby="greeting">
@@ -115,12 +162,20 @@ function Card(){
     </button>
     <button className="star-btn" title="Tap three times for shooting stars" aria-label="Light up the star" aria-description="Tap three times for shooting stars" onClick={lightStar}/>
     {giftSpecs.map((_,i)=><button key={i} className="present" aria-label={'Unwrap present '+(i+1)} onClick={()=>open(i)}/>)}
-    <Decorate stage={stage}/>
+    {fromDudu?<Decorate stage={stage}/>:
+      <Decorate stage={stage} hung={hung} loading={board.status==='loading'} left={online?board.left:undefined}
+        full={()=>say('No free branches on this side. Turn the tree and try again.')}>
+        <Messages board={board} read={lookAt}/>
+        <div className="toast" role="status">{toast}</div>
+      </Decorate>}
     <footer>
       <svg viewBox="0 0 32 19" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 6C-4 9 2 14 15 14S34 9 27 6M11 10l5 4-5 4M22 4C18 3 14 3 10 4"/></svg>
       <span className="turn">Drag to turn</span><b aria-hidden="true">✦</b><span>Tap a present</span>
+      {online&&<><b aria-hidden="true">✦</b><span>Tap a bauble to read or leave a message</span></>}
     </footer>
     {note!==null&&<Wish message={note} close={()=>setNote(null)}/>}
+    {look&&<Note key={look.slot} text={looked?.text||''} color={look.color} write={!looked||looked.mine}
+      close={putBack} remove={looked&&(looked.mine||board.keeper)?takeDown:undefined}/>}
   </main>
 }
 let ready=null,shown=false;
