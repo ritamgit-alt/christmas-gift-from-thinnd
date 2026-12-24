@@ -2,6 +2,7 @@ import * as T from 'three';
 import {buildFir} from './fir';
 import {parcels,giftSpecs} from './parcels';
 import {slots,palette,swingTags} from './ornaments';
+import {duration} from './explosion';
 import {paintNight} from './night';
 
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
@@ -19,10 +20,12 @@ export function createStage(root,fromDudu,onNote) {
   const particles=[],flakes=Array.from({length:580},()=>({
     x:Math.random(),y:Math.random(),size:Math.random()**3,phase:Math.random()*TAU
   }));
-  let notes=[],exploded=-10,settle=0;
+  const scatterButton=root.querySelector('.scatter');
+  let notes=[],flight=null;
   const point=new T.Vector3();
   // Project a front-facing slot through the same camera as the tree.
   function nearest(x,y,kind){
+    if(flight!==null&&kind==='read')return null;
     let best=null,dist=kind==='read'?Math.max(18,scale*.32):Math.max(48,scale*.92);
     for(const [slot,{pos}] of slots.entries()){
       const hasNote=notes.some(n=>n.slot===slot);
@@ -69,14 +72,16 @@ export function createStage(root,fromDudu,onNote) {
     }
   }
   function rescale(){
-    const cssW=Math.min(width,scale*7.7),cssH=Math.min(height,scale*8.6);
+    const cssW=flight===null?Math.min(width,scale*7.7):width;
+    const cssH=flight===null?Math.min(height,scale*8.6):height;
     pixelSize=Math.min(dpr,Math.sqrt(1610000/(cssW*cssH)));
     const facing=ground-3.35*scale;
-    canvas.style.cssText='width:'+cssW+'px;height:'+cssH+'px;left:'+((width-cssW)/2)+'px;top:'+(facing-cssH/2)+'px';
+    const top=flight===null?facing-cssH/2:0;
+    canvas.style.cssText='width:'+cssW+'px;height:'+cssH+'px;left:'+((width-cssW)/2)+'px;top:'+top+'px';
     if(renderer){
       renderer.setSize(Math.round(cssW*pixelSize),Math.round(cssH*pixelSize),false);
       camera.left=-cssW/scale/2; camera.right=-camera.left;
-      camera.top=cssH/scale/2;camera.bottom=-camera.top;
+      camera.top=(facing-top)/scale;camera.bottom=camera.top-cssH/scale;
       camera.position.set(0,6.35,30);
       camera.lookAt(0,3.35,0);
       camera.updateProjectionMatrix();
@@ -128,6 +133,13 @@ export function createStage(root,fromDudu,onNote) {
   fc.fillStyle=glow;fc.fillRect(0,0,48,48);
   function snow(dt){
     ctx.clearRect(0,0,width,height);
+    if(flight!==null&&flight<.46){
+      const x=width*.5,y=ground-3.35*scale;
+      const light=ctx.createRadialGradient(x,y,0,x,y,scale*(6+flight*7));
+      light.addColorStop(0,'#e1faff');light.addColorStop(.58,'#89dfff80');light.addColorStop(1,'#73bcff00');
+      ctx.globalAlpha=.72*(1-flight/.46)**2;
+      ctx.fillStyle=light;ctx.fillRect(0,0,width,height);ctx.globalAlpha=1;
+    }
     // Match the static render's orthographic projection on non-WebGL devices.
     if(!renderer)for(const {slot,color} of notes){
       const {pos,size}=slots[slot];
@@ -173,7 +185,7 @@ export function createStage(root,fromDudu,onNote) {
   let slowFrames=0;
   function render(dt){
     const t=state.quiet?0:elapsed;
-    if(!state.grab&&!state.quiet){
+    if(!state.grab&&!state.quiet&&flight===null){
       state.yaw+=state.velocity*dt;
       state.velocity*=Math.exp(-dt*3.5);
       if(elapsed-state.lastDrag>4)state.yaw+=.082*dt;
@@ -205,11 +217,13 @@ export function createStage(root,fromDudu,onNote) {
         const bump=state.quiet?0:Math.sin(clamp(age/.69)*Math.PI);
         b.lid.position.y=b.h*.836+bump*.51;b.lid.rotation.z=bump*.29;
       }
-      const u=clamp((elapsed-exploded)/1.94);
-      const distance=Math.sin(Math.PI*Math.pow(u,.57))**2;
-      if(u<1||settle){
-        fir.decorations.position(u<1?distance:0);
-        settle=u<1;
+      if(flight!==null){
+        fir.burst.update(flight,state.yaw);
+        if(flight>=duration){
+          flight=null;
+          scatterButton.disabled=false;
+          rescale();
+        }
       }
       renderer.render(scene,camera);
       // Bound the pixel cost when the device cannot sustain the initial resolution.
@@ -228,6 +242,7 @@ export function createStage(root,fromDudu,onNote) {
     if(!prior||delta>=.016||dirty){
       const dt=Math.min(.19,delta);prior=now;
       elapsed+=dt;
+      if(flight!==null)flight=state.quiet?duration:flight+delta;
       if(!state.quiet||dirty)render(dt);
     }
     if(!state.quiet)frame=requestAnimationFrame(draw);
@@ -241,7 +256,7 @@ export function createStage(root,fromDudu,onNote) {
     if(!document.hidden){dirty=true;frame=requestAnimationFrame(draw)}
   }
   function down(e){
-    if(e.button!==0||state.grab||e.target.closest('button,dialog,aside,nav,form,footer'))return;
+    if(flight!==null||e.button!==0||state.grab||e.target.closest('button,dialog,aside,nav,form,footer'))return;
     state.grab={x:e.clientX,ox:e.clientX,y:e.clientY,id:e.pointerId,time:e.timeStamp,moved:false};
     state.velocity=0;root.setPointerCapture(e.pointerId);
   }
@@ -290,8 +305,13 @@ export function createStage(root,fromDudu,onNote) {
       state.yaw=-Math.atan2(pos.x,pos.z);state.velocity=0;state.lastDrag=elapsed;refresh();
     },
     scatter(){
-      if(state.quiet||!renderer)return;
-      exploded=elapsed;burst(width/2,ground-3.2*scale,86);refresh();
+      if(state.quiet||!renderer||flight!==null)return;
+      state.velocity=0;
+      flight=0;
+      scatterButton.disabled=true;
+      fir.burst.start();
+      rescale();
+      refresh();
     },
     star(){
       state.hit=elapsed;

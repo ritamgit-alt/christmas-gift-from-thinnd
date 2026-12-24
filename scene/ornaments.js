@@ -56,26 +56,22 @@ export function ornaments(tree,gold){
   const caps=new T.InstancedMesh(new T.CylinderGeometry(.235,.285,.37,10),gold,slots.length);
   const tags=new T.InstancedMesh(new T.BoxGeometry(.73,1.05,.045),new T.MeshBasicMaterial({color:0xf3f6fa}),slots.length);
   for(const part of [balls,caps,tags]){part.frustumCulled=false;tree.add(part)}
-  const m=new T.Matrix4(),v=new T.Vector3(),tilt=new T.Matrix4(),vScale=new T.Vector3();
+  const m=new T.Matrix4(),tilt=new T.Matrix4(),tag=new T.Matrix4(),scale=new T.Vector3();
   let noted=new Map();
-  function position(amount){
+  function position(flight){
     let marked=0;
     for(const [i,{pos,size,phase}] of slots.entries()){
-      v.copy(pos);
-      v.x+=amount*(2.5*Math.sin(phase)+pos.x*.64);
-      v.z+=amount*(1.9*Math.cos(phase)+pos.z*.63);
-      v.y+=amount*(1.25*Math.sin(phase*7)+.3);
-      m.makeScale(size,size,size).setPosition(v);
+      if(flight)flight(m,i);
+      else m.identity().setPosition(pos);
+      m.scale(scale.setScalar(size));
       balls.setMatrixAt(i,m);
-      m.elements[13]+=size*1.11;
-      caps.setMatrixAt(i,m);
+      // Keep cap and tag attached in the ball's rotating local frame.
+      caps.setMatrixAt(i,tag.multiplyMatrices(m,tilt.makeTranslation(0,1.11,0)));
       if(noted.has(i)||swingTags.has(i)){
-        m.makeRotationY(Math.atan2(pos.x,pos.z)).multiply(tilt.makeRotationZ(.36*Math.sin(phase)));
-        m.scale(vScale.setScalar(size));
-        v.x+=Math.sin(Math.atan2(pos.x,pos.z))*size*.84;
-        v.z+=Math.cos(Math.atan2(pos.x,pos.z))*size*.84;
-        v.y-=size*1.14;
-        tags.setMatrixAt(marked++,m.setPosition(v));
+        const a=Math.atan2(pos.x,pos.z);
+        tag.makeRotationY(a).multiply(tilt.makeRotationZ(.36*Math.sin(phase)));
+        tag.setPosition(Math.sin(a)*.84,-1.14,Math.cos(a)*.84);
+        tags.setMatrixAt(marked++,tag.premultiply(m));
       }
     }
     tags.count=marked;
@@ -84,7 +80,7 @@ export function ornaments(tree,gold){
   function decorate(notes){
     noted=new Map(notes.map(n=>[n.slot,n]));
     slots.forEach((s,i)=>balls.setColorAt(i,new T.Color(palette[noted.get(i)?.color??s.color])));
-    balls.instanceColor.needsUpdate=true;position(0);
+    balls.instanceColor.needsUpdate=true;position();
   }
   decorate([]);
   return {slots,position,decorate};

@@ -106,6 +106,7 @@ article p{font:20px/1.53 Georgia,serif;margin:0 auto 23px}
 .paper form>div{display:flex;justify-content:center;gap:12px}
 .paper form button{position:relative;background:#0b1930;border-radius:6px;height:42px;padding:0 17px;color:white}
 .paper form button[type=button]{color:#a12738;background:#f6eaec}
+.decor .scatter:disabled{cursor:default;background:var(--glass);color:inherit}
 .still .scatter{display:none}
 @media(prefers-reduced-motion:reduce){.scatter{display:none}}
 @media(prefers-reduced-motion:no-preference){

@@ -134,7 +134,7 @@ export function Decorate({stage,fromDudu,reader}){
       <small>{limit-items.length} left</small>
     </nav>
     <i className="ghost orb" ref={ghost} hidden/>
-    <button className="scatter" aria-label="Explode baubles" title="Explode baubles" onClick={()=>stage.current.scatter()}><Icon type="burst"/><span>Explode</span></button>
+    <button className="scatter" aria-label="Explode tree" title="Explode tree" onClick={()=>stage.current.scatter()}><Icon type="burst"/><span>Explode</span></button>
     <div className="toast" role="status">{status}</div>
     {edit&&<Paper close={close}>
       <i className="orb" style={{'--ink':palette[edit.color]}}/>

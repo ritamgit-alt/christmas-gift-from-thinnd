@@ -1,4 +1,5 @@
 import {ornaments,rad} from './ornaments';
+import {explosion} from './explosion';
 import {foliage} from './foliage';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -30,7 +31,9 @@ export function buildFir(scene,compact) {
     batches.get(mat).push(geo.index?geo.toNonIndexed():geo);
     if(geo.index)geo.dispose();
   }
-  foliage(tree,compact);
+  const solid=new T.Group(),spiral=new T.Group();
+  tree.add(solid,spiral);
+  const sprays=foliage(tree,compact,solid);
   add(new T.CylinderGeometry(.065,.19,6.32,12),material(0x482636),V(0,3.16,0));
 
   const lamps=[];
@@ -45,7 +48,7 @@ export function buildFir(scene,compact) {
   const path=new T.CatmullRomCurve3(cord);
   for(const [size,opacity,ink] of [[.066,.071,0x258cf9],[.036,.18,0x3389ee],[.018,.54,0x469def],[.008,.55,0x93d1ff]]){
     const material=new T.MeshBasicMaterial({color:ink,opacity,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
-    tree.add(new T.Mesh(new T.TubeGeometry(path,350,size,6,false),material));
+    spiral.add(new T.Mesh(new T.TubeGeometry(path,350,size,6,false),material));
   }
   for(let j=0;j<(compact?680:790);j++){
     const y=.40+rand()*5.58;
@@ -63,7 +66,11 @@ export function buildFir(scene,compact) {
   pointGeo.setAttribute('position',new T.Float32BufferAttribute(lamps.flatMap(([p])=>p.toArray()),3));
   pointGeo.setAttribute('glow',new T.Float32BufferAttribute(lamps.flatMap(([,s,a])=>[s,a]),2));
   pointGeo.setAttribute('orbit',new T.Float32BufferAttribute(lamps.map((_,i)=>i>=orbitStart?1:0),1));
-  const uniforms={px:{value:90},time:{value:0},flash:{value:0}};
+  pointGeo.setAttribute('drift',new T.Float32BufferAttribute(lamps.flatMap(()=>{
+    const a=rand()*tau,r=2+rand()*10;
+    return [Math.sin(a)*r,(rand()-.5)*7.2,Math.cos(a)*r];
+  }),3));
+  const uniforms={spread:{value:0},px:{value:90},time:{value:0},flash:{value:0}};
   // Use additive RGB and source-over coverage. Empty parts of a point sprite
   // must leave the transparent canvas clear over the painted sky.
   const luminous={
@@ -74,7 +81,7 @@ export function buildFir(scene,compact) {
   const lightMaterial=new T.ShaderMaterial({
     uniforms,...luminous,
     vertexShader:`attribute vec2 glow;attribute float orbit;
-    uniform float px,time,flash;varying float bright,flare;
+    attribute vec3 drift;uniform float px,time,flash,spread;varying float bright,flare;
     void main(){
       bright=(.68+.32*sin(glow.y+time*2.15))*(1.-orbit*.15);
       flare=pow(max(0.,sin(glow.y*6.+time*1.3)),28.)+flash;
@@ -83,7 +90,14 @@ export function buildFir(scene,compact) {
       float angle=time*.11*orbit;
       p.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p.xz;
       p.y+=orbit*.095*sin(time*.95+glow.y);
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      vec3 delta=mat3(modelViewMatrix)*drift*spread;
+      float zoom=10./max(3.,10.-delta.z);
+      vec4 view=modelViewMatrix*vec4(p,1.);
+      view.xy=(view.xy+delta.xy)*zoom;
+      view.z+=delta.z;
+      gl_PointSize*=mix(1.,1.62*zoom,spread);
+      bright*=1.+.55*spread;
+      gl_Position=projectionMatrix*view;
     }`,
     fragmentShader:`varying float bright,flare;
     void main(){
@@ -124,8 +138,9 @@ export function buildFir(scene,compact) {
   halo.position.z=-.12;
   star.add(halo);
   for(const [mat,parts] of batches){
-    tree.add(new T.Mesh(mergeGeometries(parts),mat));
+    solid.add(new T.Mesh(mergeGeometries(parts),mat));
     for(const p of parts)p.dispose();
   }
-  return {tree,star,uniforms,gold,berry,material,decorations};
+  const burst=explosion(sprays,decorations,uniforms,solid,spiral);
+  return {tree,star,uniforms,gold,berry,material,decorations,burst};
 }

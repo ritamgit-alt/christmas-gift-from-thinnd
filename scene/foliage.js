@@ -38,7 +38,7 @@ function sprayGeometry(small){
   return geo;
 }
 
-export function foliage(tree,small){
+export function foliage(tree,small,solid){
   let seed=553;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const vary=amount=>(rand()-.5)*amount;
@@ -113,5 +113,6 @@ export function foliage(tree,small){
   const inner=new T.BufferGeometry();
   inner.setAttribute('position',new T.Float32BufferAttribute(core,3));
   inner.setAttribute('color',new T.Float32BufferAttribute(tints,3));
-  tree.add(new T.Mesh(inner,mat));
+  solid.add(new T.Mesh(inner,mat));
+  return sprays;
 }
