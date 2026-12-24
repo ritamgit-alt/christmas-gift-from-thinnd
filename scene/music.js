@@ -18,7 +18,7 @@ export function musicBox(onChange) {
   for (const [m, len] of MELODY) for (let i = 0; i < len; i++) EIGHTHS.push(m);
   const BASS = [48, 48, 55, 48, 53, 55, 48, 55];
 
-  function playNote(freq, when, dur, vol, out = audio.master, ring = 3.01) {
+  function playNote(freq, when, dur, vol, out = audio.master) {
     const ctx = audio.ctx;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, when);
@@ -29,7 +29,7 @@ export function musicBox(onChange) {
     o1.frequency.value = freq;
     const o2 = ctx.createOscillator();
     o2.type = "sine";
-    o2.frequency.value = freq * ring;
+    o2.frequency.value = freq * 3.01;
     const g2 = ctx.createGain();
     g2.gain.value = 0.22;
     o1.connect(g);
@@ -71,7 +71,7 @@ export function musicBox(onChange) {
     const fade = ctx.createGain(), air = ctx.createBiquadFilter();
     audio.taps = ctx.createGain();
     audio.bells = ctx.createGain();
-    audio.taps.gain.value = 0.38;
+    audio.taps.gain.value = 0.29;
     limit.threshold.value = -14;
     limit.ratio.value = 12;
     echo.delayTime.value = 0.21;
@@ -98,8 +98,17 @@ export function musicBox(onChange) {
     onChange(audio.on);
   }
 
-  // Everything below stays in C pentatonic, so it suits any bar of the tune.
-  const SCALE = [67, 69, 72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96, 98, 100, 103];
+  // Short recordings for the taps, made with ElevenLabs. They decode before the
+  // first tap. The music box's own voice stands in for a note that didn't load.
+  const clips = {};
+  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  for (const name of Offline ? ["paper", "tine", "bell", "shimmer", "cascade"] : []) {
+    fetch(`assets/sounds/${name}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then((bytes) => new Offline(1, 1, 44100).decodeAudioData(bytes))
+      .then((clip) => { clips[name] = clip; })
+      .catch(() => {});
+  }
 
   // Pausing the music asks for quiet, so the taps go quiet with it.
   function ready() {
@@ -108,47 +117,43 @@ export function musicBox(onChange) {
     return audio.ctx.currentTime + 0.01;
   }
 
-  function rustle(when, dur, vol, pitch) {
-    const ctx = audio.ctx, length = Math.ceil(ctx.sampleRate * dur);
-    const paper = ctx.createBuffer(1, length, ctx.sampleRate), data = paper.getChannelData(0);
-    // Paper crackles, so let the noise come and go instead of hissing evenly.
-    for (let i = 0, crease = 1; i < length; i++) {
-      if (i % 190 === 0) crease = Math.random() ** 2;
-      data[i] = (Math.random() * 2 - 1) * crease * Math.min(1, i / 220) * (1 - i / length) ** 1.6;
-    }
-    const source = ctx.createBufferSource(), band = ctx.createBiquadFilter(), g = ctx.createGain();
-    source.buffer = paper;
-    band.type = "bandpass";
-    band.frequency.value = pitch;
-    band.Q.value = 0.7;
+  function play(name, when, vol, out = audio.taps, rate = 1) {
+    if (!clips[name]) return;
+    const source = audio.ctx.createBufferSource(), g = audio.ctx.createGain();
+    source.buffer = clips[name];
+    source.playbackRate.value = rate;
     g.gain.value = vol;
-    source.connect(band).connect(g).connect(audio.taps);
+    source.connect(g).connect(out);
     source.start(when);
   }
 
-  // The lid lifts, the paper rustles, and three notes ring out as the card opens.
-  // Each present has its own three.
+  // Retune a recorded note from the pitch it was made at.
+  const PITCH = { tine: 83, bell: 99 };
+  function ring(name, m, when, vol) {
+    if (clips[name]) play(name, when, vol, audio.bells, 2 ** ((m - PITCH[name]) / 12));
+    else playNote(midiFreq(m), when, 1.4, vol, audio.bells);
+  }
+
+  // Paper rustles, then three notes ring out as the card opens. Each present has
+  // its own three. All of them suit any bar of the tune.
+  const GIFTS = [[79, 84, 88], [81, 86, 91], [84, 88, 93], [86, 91, 96], [88, 93, 98]];
   function gift(i) {
     const t = ready();
     if (!t) return;
-    playNote(midiFreq(48), t, 0.2, 0.55, audio.taps, 1.5);
-    rustle(t + 0.02, 0.13, 1.3, 2300);
-    rustle(t + 0.12, 0.2, 1.2, 3900);
-    [0, 2, 4].forEach((step, n) =>
-      playNote(midiFreq(SCALE[i + step] + 12), t + 0.3 + n * 0.09, n === 2 ? 1.7 : 1.1, 0.3, audio.bells));
+    play("paper", t, 0.8);
+    GIFTS[i].forEach((m, n) => ring("tine", m, t + 0.3 + n * 0.09, 0.42));
   }
 
-  // A bell that climbs with each tap, then sparkles upwards. The third tap
-  // sends the sparkles down with the shooting stars.
+  // The same bright chord, starting higher with each tap. The third tap sends a
+  // cascade of chimes down with the shooting stars.
+  const STAR = [[84, 88, 91, 96], [88, 91, 96, 100], [91, 96, 100, 103]];
   function star(tap) {
     const t = ready();
     if (!t) return;
-    const bell = [84, 88, 91][tap - 1], shower = tap === 3;
-    playNote(midiFreq(bell), t, 2.4, 0.36, audio.bells, 2.76);
-    playNote(midiFreq(bell - 12), t, 1.8, 0.2, audio.bells);
-    const run = shower ? SCALE.slice(3).reverse() : SCALE.slice(5 + tap * 2, 11 + tap * 2);
-    run.forEach((m, n) =>
-      playNote(midiFreq(m), t + 0.09 + n * (shower ? 0.075 : 0.05), 0.7, 0.13 - 0.05 * n / run.length, audio.bells));
+    STAR[tap - 1].forEach((m, n) =>
+      ring(n === 3 ? "bell" : "tine", m, t + n * 0.055, n === 3 ? 0.3 : 0.34));
+    if (tap === 3) play("cascade", t + 0.24, 0.75);
+    else play("shimmer", t + 0.12, 0.42, audio.taps, tap === 2 ? 1.12 : 1);
   }
 
   const visible = () => {

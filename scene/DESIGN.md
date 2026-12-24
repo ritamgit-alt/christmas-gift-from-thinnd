@@ -24,7 +24,7 @@ A plain white card marks each bauble that carries a message. `tag` in `scene/orn
 
 ## Sound
 
-`scene/music.js` makes every sound from oscillators and noise, so there are no audio files. Presents and the star use the music box's own voice and stay in C pentatonic, which suits any bar of Jingle Bells. Each present has its own three notes, timed to land as its card opens. The star climbs with each tap, and the third tap sends a run of notes down with the shooting stars. Only the bells echo. Taps are heard before the music is ever started, but pausing the music silences them.
+The music box in `scene/music.js` is built from oscillators. Presents and the star use five short recordings in `assets/sounds` (91 KB together), made with ElevenLabs, trimmed and filtered to remove hum. `tine` was recorded at B5 and `bell` at D#7. Changing their playback rate retunes them to notes that suit any bar of Jingle Bells. Each present has its own three notes, timed to land as its card opens. The star plays the same C major chord starting higher with each tap, and the third tap adds a cascade of chimes for the shooting stars. If a recording doesn't load, the music box's voice plays the notes instead. Taps are heard before the music is ever started, but pausing the music silences them.
 
 ## Keeping the frame light
 

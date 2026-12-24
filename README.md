@@ -119,6 +119,7 @@ The tree has up to 5,760 needle sprays and starts with 118 baubles. It gets buil
 | `scene/explosion.js` | The chaos |
 | `scene/night.js` | Sky, northern lights and snow |
 | `scene/music.js` | The music box, and the sounds for presents and the star |
+| `assets/sounds/` | Paper, notes and chimes for those taps, made with ElevenLabs |
 | `scene/stage.js` | Screen fit, motion, touch and keyboard |
 | `scene/prepare.js` | Splits the build across frames so nothing freezes |
 
