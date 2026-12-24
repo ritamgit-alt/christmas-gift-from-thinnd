@@ -273,3 +273,31 @@ main>header,main>footer,main>.music,.decor>*{transition:opacity .45s .38s ease}
   .decor .messages-toggle{height:clamp(34px,6.6dvh,41px)}
 }
 @media(prefers-reduced-motion:reduce){.messages-toggle .fold{transition:none}}
+
+/* A note and photo in the middle present, for whoever has its link. */
+.open-me{position:absolute;left:50%;bottom:88%;translate:-50% 0;padding:5px 10px 6px;border-radius:4px;background:#fff8e9;color:#a01c34;box-shadow:0 3px 10px #02061e80;font:600 14px/1.1 Instrument,system-ui,sans-serif;white-space:nowrap;rotate:-4deg;transform-origin:50% 100%;transition:opacity .3s ease}
+.close-up .open-me{opacity:0}
+.gift-note{width:min(92vw,420px);max-height:none;overflow:visible;background:none;box-shadow:none;color:#43263a;text-align:left}
+.gift-note .sheet{max-height:min(84dvh,860px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;outline-offset:-4px;padding:26px 24px 28px;border-radius:6px;background:#fffaf0;box-shadow:0 26px 70px #02061e8c;-webkit-user-select:text;user-select:text}
+.gift-note .photo{position:relative;width:88%;margin:8px auto 24px;padding:9px 9px 28px;background:#fff;rotate:-2deg;box-shadow:0 1px 2px #43263a33,0 9px 22px -7px #43263a80}
+.gift-note .photo::before{content:'';position:absolute;left:50%;top:-13px;width:92px;height:25px;translate:-50% 0;rotate:2deg;background:repeating-linear-gradient(115deg,#1f8a5bc9 0 9px,#e3f0dcd9 9px 18px)}
+.gift-note img{display:block;width:100%;height:auto;aspect-ratio:4/3;background:#ecdcd2}
+.gift-note h2{margin:0;font:600 clamp(20px,5.6vw,25px)/1.25 Georgia,'Times New Roman',serif;letter-spacing:-.015em;color:#a42541}
+.gift-note p{margin:1em 0 0;font:400 17px/1.55 Georgia,'Times New Roman',serif}
+.gift-note .shut{z-index:1;top:-14px;right:-8px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#a42541;color:#fff9ef;box-shadow:0 3px 12px #02061e66}
+.gift-note .shut svg{width:18px}
+@media(min-width:760px) and (min-aspect-ratio:1/1){
+  .gift-note{width:min(90vw,860px)}
+  .gift-note .sheet{display:grid;grid-template-columns:50% 1fr;column-gap:36px;align-items:center;padding:36px 38px 38px 32px}
+  .gift-note .photo{width:100%;margin:0}
+}
+@media(min-width:560px) and (max-height:550px){
+  .gift-note{width:min(88vw,760px)}
+  .gift-note .sheet{display:grid;grid-template-columns:44% 1fr;column-gap:24px;align-items:start;padding:26px 26px 22px}
+  .gift-note .photo{width:100%;margin:6px 0 0}
+  .gift-note p{font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .open-me{animation:nudge 3.2s 1.5s ease-in-out infinite}
+  @keyframes nudge{0%,70%,100%{rotate:-4deg}76%{rotate:-11deg}82%{rotate:4deg}88%{rotate:-8deg}94%{rotate:-2deg}}
+}
