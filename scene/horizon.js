@@ -1,6 +1,7 @@
 // The night all the way round the tree. A drag carries the camera around the
 // hill, so the forests, northern lights, moon and stars have to exist in every
-// direction. One pass of a small shader draws them, and only when the view moves.
+// direction. One pass of a small shader draws them, and only when something has
+// changed.
 const TAU=Math.PI*2;
 const count=[250,310,400],columns=720;
 // Everything is measured in the tree's units. The camera circles `middle`, a
@@ -27,7 +28,7 @@ const landscape=[`#version 300 es
 void main(){gl_Position=vec4(vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.),0.,1.);}`,
 `#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;
-uniform sampler2D land,lights,drifts;uniform vec3 orb,shade;
+uniform sampler2D land,lights,drifts;uniform vec3 orb,shade;uniform float beat;
 ${view}
 out vec4 ink;
 const float TAU=6.2831853;
@@ -57,8 +58,11 @@ void main(){
 
   // Measured on the screen, so the moon stays round near the edge of a wide one.
   float r=length((gl_FragCoord.xy-orb.xy)/(focal*.2045));
+  // The light around it swells with each heartbeat. The moon itself holds still.
+  float around=smoothstep(.133,.17,r);
+  r=min(r,.16)+max(0.,r-.16)/(1.+.4*beat);
   vec4 lit=stops(r,vec4(.953,.965,1.,1.),vec4(.965,.975,1.,1.),vec4(.937,.953,1.,.52),vec4(.788,.831,.922,.3),vec4(.729,.788,.894,0.),vec4(.133,.16,.4,1.));
-  col=mix(col,lit.rgb,lit.a*orb.z);
+  col=mix(col,lit.rgb,min(1.,lit.a*mix(1.,.86+.68*beat,around))*orb.z);
 
   float a=ridge(0,${count[0]},u),b=ridge(1,${count[1]},u),c=ridge(2,${count[2]},u);
   const vec3 valley=vec3(.047,.071,.149);
@@ -216,11 +220,12 @@ export function* buildHorizon(canvas,patient){
       ready=step.value;shown='';
     },
     // `moon` is where it hangs in the opening view, in pixels from the middle of
-    // the tree. `crisp` below 1 saves work while a slow device is turning.
-    draw({width,height,pad,dpr,scale,ground},{pan,tilt,standing,moon,glow},crisp=1){
+    // the tree. `beat` runs from 0 to 1 as its light pulses. `crisp` below 1
+    // saves work.
+    draw({width,height,pad,dpr,scale,ground},{pan,tilt,standing,moon,glow,beat=0},crisp=1){
       if(gl.isContextLost())return;
       const ratio=dpr*crisp,w=Math.round((width+2*pad)*ratio),h=Math.round((height+2*pad)*ratio);
-      const turn=pan%TAU,key=[w,h,scale,ground,turn,tilt,standing,moon.x,moon.y,glow].join();
+      const turn=pan%TAU,key=[w,h,scale,ground,turn,tilt,standing,moon.x,moon.y,glow,beat].join();
       if(key===shown)return;
       shown=key;
       if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
@@ -246,6 +251,7 @@ export function* buildHorizon(canvas,patient){
         }else{
           const near=focal*ratio/Math.max(.05,depth);
           gl.uniform3f(at.orb,centre[0]+near*side,centre[1]+near*(far[1]*ct+ahead*st),depth>.05?glow:0);
+          gl.uniform1f(at.beat,beat);
           gl.uniform1i(at.land,0);gl.uniform1i(at.lights,1);gl.uniform1i(at.drifts,2);
           gl.uniform3f(at.shade,h-(base+pad)*ratio,3.55*scale*ratio,5.6*Math.sin(standing)*scale*ratio);
           gl.bindVertexArray(ready.empty);gl.disable(gl.BLEND);
