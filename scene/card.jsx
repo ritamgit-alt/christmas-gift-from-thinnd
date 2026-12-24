@@ -7,6 +7,7 @@ import {createStage,prepareStage} from './stage';
 import {musicBox} from './music';
 import {openBoard} from './board';
 import {Note,Messages} from './notes';
+import {GiftNote,middle,unpackGift} from './gift';
 import {wishesAmong} from './wishes';
 
 // The invitation loads this bundle early, builds the scene during its star game
@@ -15,6 +16,8 @@ const invitationScript=document.currentScript?.hasAttribute('data-story')?docume
 const params=new URLSearchParams(invitationScript?.dataset.story || location.search);
 const fromDudu=params.get('from')==='dudu';
 const recipient=(params.get('to')||'').replace(/[\p{C}<>]/gu,'').trim().slice(0,22);
+// Only on the public tree, and only from a link that carries the key.
+const packed=fromDudu?null:unpackGift();
 const wishes=[
   'If I could wrap up a hug, you’d be opening it right now.',
   'Save me a dance, even if it’s just in the kitchen.',
@@ -82,6 +85,7 @@ function Card(){
   const [board,setBoard]=useState({status:'loading',items:[],left:0});
   const [look,setLook]=useState(null),[toast,setToast]=useState(''),[hint,setHint]=useState('');
   const notes=useRef(),latest=useRef(board),lookTimer=useRef(),toastTimer=useRef(),hintTimer=useRef();
+  const [gift,setGift]=useState(null);
   latest.current=board;
   const online=!fromDudu&&board.status==='online';
   function say(text){
@@ -147,6 +151,7 @@ function Card(){
     };
     window.addEventListener('keydown',keyboard);
     whisper(hints.start,3500);
+    packed?.then(setGift);
     return ()=>{clearTimeout(timer.current);clearTimeout(hintTimer.current);clearTimeout(lookTimer.current);clearTimeout(toastTimer.current);notes.current?.close();stage.current.destroy();box.current.destroy();window.removeEventListener('keydown',keyboard)}
   },[]);
   useLayoutEffect(()=>{
@@ -174,7 +179,7 @@ function Card(){
   }
   const open=i=>{
     clearTimeout(timer.current);clearTimeout(lookTimer.current);stage.current.gift(i);box.current.gift(i);
-    timer.current=setTimeout(()=>setNote(drawWish(deck.current)),matchMedia('(prefers-reduced-motion: reduce)').matches?0:345);
+    timer.current=setTimeout(async()=>setNote(i===middle&&await packed||drawWish(deck.current)),matchMedia('(prefers-reduced-motion: reduce)').matches?0:345);
   };
   return <main ref={root} tabIndex={-1} aria-labelledby="greeting">
     <div className="scenery" aria-hidden="true">
@@ -203,7 +208,9 @@ function Card(){
       </svg>
     </button>
     <button className="star-btn" aria-label="Light up the star" aria-description="Tap three times for shooting stars, then once more for a surprise" onClick={lightStar}/>
-    {giftSpecs.map((_,i)=><button key={i} className="present" aria-label={'Unwrap present '+(i+1)} onClick={()=>open(i)}/>)}
+    {giftSpecs.map((_,i)=><button key={i} className="present" aria-label={'Unwrap present '+(i+1)} onClick={()=>open(i)}>
+      {i===middle&&gift&&<span className="open-me" aria-hidden="true">open me</span>}
+    </button>)}
     {fromDudu?<Decorate stage={stage}/>:
       <Decorate stage={stage} hung={hung} loading={board.status==='loading'} left={online?board.left:undefined}
         full={()=>say('No free branches on this side. Turn the tree and try again.')}>
@@ -215,7 +222,8 @@ function Card(){
       <span className="turn">Drag to look around</span><b aria-hidden="true">✦</b><span>Tap a present</span>
       {online&&<><b aria-hidden="true">✦</b><span>Tap a bauble to read or leave a message</span></>}
     </footer>
-    {note!==null&&<Wish message={note} close={()=>setNote(null)}/>}
+    {typeof note==='string'&&<Wish message={note} close={()=>setNote(null)}/>}
+    {note?.photo&&<GiftNote gift={note} close={()=>{setNote(null);setGift(null)}}/>}
     {look&&<Note key={look.slot} text={look.wish||looked?.text||''} color={look.color} wish={!!look.wish} write={!look.wish&&(!looked||looked.mine)}
       close={putBack} remove={looked&&(looked.mine||board.keeper)?takeDown:undefined}/>}
   </main>
