@@ -17,6 +17,9 @@ export function createStage(root,fromDudu,onNote) {
   const state={yaw:0,velocity:0,quiet:motion.matches,lastDrag:-6,hit:-10,grab:null};
   let renderer,scene,camera,fir,boxes=[],frame,elapsed=0,prior=0;
   let width,height,scale,ground,dpr,pixelSize=1,dirty=true;
+  // Leave room for the largest kick (18px) on every moving layer.
+  const pad=20;
+  let paddedWidth,paddedHeight;
   const particles=[],flakes=Array.from({length:580},()=>({
     x:Math.random(),y:Math.random(),size:Math.random()**3,phase:Math.random()*TAU
   }));
@@ -73,11 +76,11 @@ export function createStage(root,fromDudu,onNote) {
     }
   }
   function rescale(){
-    const cssW=flight===null?Math.min(width,scale*7.7):width;
-    const cssH=flight===null?Math.min(height,scale*8.6):height;
+    const cssW=flight===null?Math.min(width,scale*7.7):paddedWidth;
+    const cssH=flight===null?Math.min(height,scale*8.6):paddedHeight;
     pixelSize=Math.min(dpr,Math.sqrt(1610000/(cssW*cssH)));
     const facing=ground-3.35*scale;
-    const top=flight===null?facing-cssH/2:0;
+    const top=flight===null?facing-cssH/2:-pad;
     canvas.style.cssText='width:'+cssW+'px;height:'+cssH+'px;left:'+((width-cssW)/2)+'px;top:'+top+'px';
     if(renderer){
       renderer.setSize(Math.round(cssW*pixelSize),Math.round(cssH*pixelSize),false);
@@ -112,14 +115,16 @@ export function createStage(root,fromDudu,onNote) {
       b.style.width=px(Math.max(39,w*scale));
       b.style.height=px(Math.max(44,h*scale*1.26));
     });
-    // Overscan just the cached landscape so the impact never exposes an edge.
-    const pad=20;
-    bg.style.inset=-pad+'px';
-    bg.style.width=width+2*pad+'px';
-    bg.style.height=height+2*pad+'px';
-    paintNight(bg,width+2*pad,height+2*pad,dpr,ground+pad,scale);
-    fx.width=width*dpr;fx.height=height*dpr;
-    ctx.setTransform(dpr,0,0,dpr,0,0);
+    paddedWidth=width+2*pad;
+    paddedHeight=height+2*pad;
+    for(const layer of [bg,fx]){
+      layer.style.inset=-pad+'px';
+      layer.style.width=paddedWidth+'px';
+      layer.style.height=paddedHeight+'px';
+    }
+    paintNight(bg,paddedWidth,paddedHeight,dpr,ground+pad,scale);
+    fx.width=paddedWidth*dpr;fx.height=paddedHeight*dpr;
+    ctx.setTransform(dpr,0,0,dpr,pad*dpr,pad*dpr);
     rescale();dirty=true;
     if(!state.grab)render(0);
   }
@@ -138,13 +143,13 @@ export function createStage(root,fromDudu,onNote) {
   glow.addColorStop(0,'#fff');glow.addColorStop(.31,'#eef5ffd9');glow.addColorStop(1,'#e3efff00');
   fc.fillStyle=glow;fc.fillRect(0,0,48,48);
   function snow(dt){
-    ctx.clearRect(0,0,width,height);
+    ctx.clearRect(-pad,-pad,paddedWidth,paddedHeight);
     if(flight!==null&&flight<.46){
       const x=width*.5,y=ground-3.35*scale;
       const light=ctx.createRadialGradient(x,y,0,x,y,scale*(6+flight*7));
       light.addColorStop(0,'#e1faff');light.addColorStop(.58,'#89dfff80');light.addColorStop(1,'#73bcff00');
       ctx.globalAlpha=.72*(1-flight/.46)**2;
-      ctx.fillStyle=light;ctx.fillRect(0,0,width,height);ctx.globalAlpha=1;
+      ctx.fillStyle=light;ctx.fillRect(-pad,-pad,paddedWidth,paddedHeight);ctx.globalAlpha=1;
     }
     // Match the static render's orthographic projection on non-WebGL devices.
     if(!renderer)for(const {slot,color} of notes){
@@ -161,8 +166,8 @@ export function createStage(root,fromDudu,onNote) {
     const count=Math.min(580,Math.round(width*height/2300+83));
     for(let j=0;j<count;j++){
       const f=flakes[j],s=f.size;
-      const x=(width*f.x+Math.sin(elapsed*.37+f.phase)*18+elapsed*5)%(width+15);
-      const y=(height*f.y+elapsed*(11+s*23))%(height+12)-6;
+      const x=(paddedWidth*f.x+Math.sin(elapsed*.37+f.phase)*18+elapsed*5)%(paddedWidth+15)-pad;
+      const y=(paddedHeight*f.y+elapsed*(11+s*23))%(paddedHeight+12)-6-pad;
       ctx.globalAlpha=(.41+s*.48)*(.87+Math.sin(f.phase+elapsed)*.13);
       if(s>.18){
         const r=1.8+s*s*6.8;
