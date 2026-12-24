@@ -20,7 +20,7 @@ Tapping a bauble with a message, or hanging one, turns it to face the visitor an
 
 `api/notes.js` keeps everything in one private JSON file. Each change re-reads the file and writes it back only if its ETag still matches, then tries again if someone else got in first. The service, not the page, enforces one bauble per place, ten per visitor, 140 characters and the word filter. A visitor is a random key kept in `localStorage`. The file stores only its hash, and replies never include it. Changes show at once and are undone with a short explanation if the service refuses them. Open pages look for news every 30 seconds while visible. Preview deployments use a separate file. A passphrase in `OWNER_KEY` lets the card's owner take down any message, but not rewrite it.
 
-A plain white card marks each bauble that carries a message. `tag` in `scene/ornaments.js` holds its measurements in bauble radii, for both the 3D tree and the still version.
+A plain white card marks each bauble that carries a message. So that a new tree doesn't look bare, `scene/wishes.js` hangs 40 wishes on the original baubles, spread out where neither a neighbour nor a present hides the tag. They are part of the page, are never sent to the service, say that they came with the card and stay out of the messages list. Each real message retires one. `tag` in `scene/ornaments.js` holds its measurements in bauble radii, for both the 3D tree and the still version.
 
 ## Sound
 

@@ -2,9 +2,9 @@ import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {palette} from './ornaments';
 import {longest} from './board';
 
-// `write` is false on someone else's note. `remove` is missing when there is
+// `write` is false on someone else's note and on a `wish` the card came with. `remove` is missing when there is
 // nothing to take down.
-export function Note({text,color,write,close,remove}){
+export function Note({text,color,wish,write,close,remove}){
   const ref=useRef(),field=useRef();
   useLayoutEffect(()=>{
     const el=ref.current;
@@ -29,6 +29,7 @@ export function Note({text,color,write,close,remove}){
         maxLength={longest} rows={4} placeholder="Write your message"/>:<p className="words" dir="auto">{text}</p>}
       <div>
         {write&&<p id="note-readers">Everyone can read this.</p>}
+        {wish&&<p id="note-readers">A little wish from this card</p>}
         {remove&&<button type="button" className="take-down" onClick={remove}>Take down</button>}
       </div>
       <button className="done">Done</button>
@@ -66,7 +67,7 @@ export function Messages({board,read}){
       <button dir="auto" style={{'--ink':palette[i.color]}} onClick={()=>{if(!large.matches)setOpen(false);read(i.slot)}}>{i.text}</button>
     </li>)}</ul>:<p>{{
       loading:'Loading messages…',
-      online:'No messages yet. Hang a bauble and leave the first one.',
+      online:'No messages yet. Hang a bauble and leave the first one, or tap a white tag for a wish.',
       offline:'The messages can’t be reached right now. You can still decorate.'
     }[board.status]}</p>)}
   </aside>

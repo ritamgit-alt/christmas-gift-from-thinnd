@@ -7,6 +7,7 @@ import {createStage,prepareStage} from './stage';
 import {musicBox} from './music';
 import {openBoard} from './board';
 import {Note,Messages} from './notes';
+import {wishesAmong} from './wishes';
 
 // The invitation loads this bundle early, builds the scene during its star game
 // and mounts the card after the third tap.
@@ -84,19 +85,20 @@ function Card(){
   function lookAt(slot,tries=7){
     clearTimeout(lookTimer.current);clearTimeout(timer.current);
     const color=stage.current.focus(slot);
-    if(color!==null)setLook({slot,color});
+    if(color!==null)setLook({slot,color,wish:wishAt(slot)});
     else if(tries)lookTimer.current=setTimeout(()=>lookAt(slot,tries-1),150);
   }
+  const wishAt=slot=>wishesAmong(latest.current.items).find(w=>w.slot===slot)?.text;
   function tapped(slot){
     const {status,items,left,keeper}=latest.current,item=items.find(i=>i.slot===slot);
     // A bare bauble that nobody has claimed can still carry a message.
-    if(status!=='online'||!(item?item.text||item.mine||keeper:left>0))return false;
+    if(!wishAt(slot)&&(status!=='online'||!(item?item.text||item.mine||keeper:left>0)))return false;
     lookAt(slot);
     return true;
   }
   function putBack(text){
-    const {slot,color}=look,item=board.items.find(i=>i.slot===slot);
-    if(!item&&text)notes.current.hang(slot,color,text);
+    const {slot,color,wish}=look,item=board.items.find(i=>i.slot===slot);
+    if(!item&&text&&!wish)notes.current.hang(slot,color,text);
     else if(item?.mine&&text!==item.text)notes.current.write(slot,text);
     setLook(null);stage.current.leave();
   }
@@ -128,7 +130,11 @@ function Card(){
     window.addEventListener('keydown',keyboard);
     return ()=>{clearTimeout(timer.current);clearTimeout(lookTimer.current);clearTimeout(toastTimer.current);notes.current?.close();stage.current.destroy();box.current.destroy();window.removeEventListener('keydown',keyboard)}
   },[]);
-  useLayoutEffect(()=>{if(online)stage.current.show(board.items)},[board]);
+  useLayoutEffect(()=>{
+    if(fromDudu)return;
+    const tags=[...board.items.filter(i=>i.text),...wishesAmong(board.items)].map(i=>i.slot);
+    stage.current.show(tags,online?board.items:undefined);
+  },[board]);
   function lightStar(){
     stage.current.star();
     box.current.star(++taps.current);
@@ -175,7 +181,7 @@ function Card(){
       {online&&<><b aria-hidden="true">✦</b><span>Tap a bauble to read or leave a message</span></>}
     </footer>
     {note!==null&&<Wish message={note} close={()=>setNote(null)}/>}
-    {look&&<Note key={look.slot} text={looked?.text||''} color={look.color} write={!looked||looked.mine}
+    {look&&<Note key={look.slot} text={look.wish||looked?.text||''} color={look.color} wish={!!look.wish} write={!look.wish&&(!looked||looked.mine)}
       close={putBack} remove={looked&&(looked.mine||board.keeper)?takeDown:undefined}/>}
   </main>
 }

@@ -25,6 +25,7 @@ One link. One very important question. Kisses. A star to tap. Then a whole 3D Ch
 - 📜 **Christmas messages list.** All of them in one place, newest first.
 - 🎁 **Polite presents.** If one's blocking the bauble you're reading, it scoots out of the way.
 - 🔗 **One link for everything.** The story and the tree share a page, so there's no jump between them.
+- 🏷️ **Little white tags.** The tree comes with 40 of them, each hiding a tiny wish. Every message someone leaves takes over from one.
 - 🔔 **Taps you can hear.** Presents rustle and chime, and the big star rings like a bell.
 - 🔊 **Sound's back,** and the tree opens without the lag.
 
@@ -72,7 +73,7 @@ Swap `Mum` for any name. Heads up: the story isn't locked, so anyone with the ma
 2. Drag a bauble onto the tree. You'll zoom in and get a card to write on.
 3. Hit **Done**. It gets a little white tag, and other people see it within about a minute.
 
-To read what everyone else wrote, tap a tagged bauble or open **Christmas messages**. On phones, that's the speech bubble at the bottom.
+To read what everyone else wrote, tap a tagged bauble or open **Christmas messages**. Tags that were there from the start hold a wish from the card itself. On phones, that's the speech bubble at the bottom.
 
 **House rules**
 
@@ -118,6 +119,7 @@ The tree has up to 5,760 needle sprays and starts with 118 baubles. It gets buil
 | `scene/parcels.js` | The five presents and their ribbons |
 | `scene/explosion.js` | The chaos |
 | `scene/night.js` | Sky, northern lights and snow |
+| `scene/wishes.js` | The 40 wishes that come with the tree |
 | `scene/music.js` | The music box, and the sounds for presents and the star |
 | `assets/sounds/` | Paper, notes and chimes for those taps, made with ElevenLabs |
 | `scene/stage.js` | Screen fit, motion, touch and keyboard |
