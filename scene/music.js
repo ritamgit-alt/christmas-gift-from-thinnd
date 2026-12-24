@@ -167,7 +167,7 @@ export function musicBox(onChange) {
   // Santa's trip: sleigh bells come closer, he calls out, and chimes scatter as
   // he fades. The bells shake in time with the tune, on its beat if it is playing.
   const SHAKES = [1, 0.42, 0.72, 0.42, 0.95, 0.6, 0.72, 0.5];
-  function santa({ side, time, still }) {
+  function santa({ time, still }) {
     let t = ready();
     if (!t) return;
     const ctx = audio.ctx, end = t + time;
@@ -175,8 +175,8 @@ export function musicBox(onChange) {
     const pan = ctx.createStereoPanner?.();
     if (pan) {
       sky.connect(pan).connect(audio.taps);
-      pan.pan.setValueAtTime(still ? 0 : -0.75 * side, t);
-      pan.pan.linearRampToValueAtTime(still ? 0 : 0.65 * side, end);
+      pan.pan.setValueAtTime(still ? 0 : -0.75, t);
+      pan.pan.linearRampToValueAtTime(still ? 0 : 0.65, end);
     } else sky.connect(audio.taps);
     far.type = "lowpass";
     far.frequency.setValueAtTime(3200, t);

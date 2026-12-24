@@ -1,4 +1,5 @@
-// Cache the landscape between resizes. Hundreds of overlapping vertical
+// The landscape as one flat painting, for browsers that can't draw the one in
+// horizon.js. Cached between resizes. Hundreds of overlapping vertical
 // ribbons give the northern lights their folds without a full-screen shader.
 export function* paintNight(canvas,w,h,dpr,ground,scale){
   canvas.width=w*dpr;canvas.height=h*dpr;
