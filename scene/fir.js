@@ -70,7 +70,7 @@ export function buildFir(scene,compact) {
     const a=rand()*tau,r=3.6+rand()*9.8;
     return [Math.sin(a)*r,(rand()-.5)*7.2,Math.cos(a)*r];
   }),3));
-  const uniforms={spread:{value:0},px:{value:90},time:{value:0},flash:{value:0}};
+  const uniforms={litAge:{value:10},litHeight:{value:0},spread:{value:0},px:{value:90},time:{value:0},flash:{value:0}};
   // Use additive RGB and source-over coverage. Empty parts of a point sprite
   // must leave the transparent canvas clear over the painted sky.
   const luminous={
@@ -81,10 +81,14 @@ export function buildFir(scene,compact) {
   const lightMaterial=new T.ShaderMaterial({
     uniforms,...luminous,
     vertexShader:`attribute vec2 glow;attribute float orbit;
-    attribute vec3 drift;uniform float px,time,flash,spread;varying float bright,flare;
+    attribute vec3 drift;uniform float px,time,flash,spread,litHeight,litAge;varying float bright,flare;
     void main(){
       bright=(.68+.32*sin(glow.y+time*2.15))*(1.-orbit*.15);
       flare=pow(max(0.,sin(glow.y*6.+time*1.3)),28.)+flash;
+      // A wave of light runs from the new bauble in both directions.
+      float wave=1.-smoothstep(0.,1.45,abs(abs(position.y-litHeight)-litAge*7.5));
+      flare+=wave*1.6;
+      bright+=wave*.65;
       gl_PointSize=px*glow.x*(.43+.23*flare);
       vec3 p=position;
       float angle=time*.11*orbit;

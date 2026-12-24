@@ -1,14 +1,14 @@
 import * as T from 'three';
 import {buildFir} from './fir';
 import {parcels,giftSpecs} from './parcels';
-import {slots,palette,swingTags} from './ornaments';
+import {slots,palette,baseCount} from './ornaments';
 import {duration} from './explosion';
 import {paintNight} from './night';
 
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
 const ease=t=>1-(1-clamp(t))**3;
 const TAU=Math.PI*2;
-export function createStage(root,fromDudu,onNote) {
+export function createStage(root,fromDudu) {
   const bg=root.querySelector('#village'),canvas=root.querySelector('#fir'),fx=root.querySelector('#flakes');
   const moon=root.querySelector('#moon');
   const ctx=fx.getContext('2d'), target=root.querySelector('.star-btn');
@@ -24,25 +24,49 @@ export function createStage(root,fromDudu,onNote) {
     x:Math.random(),y:Math.random(),size:Math.random()**3,phase:Math.random()*TAU
   }));
   const scatterButton=root.querySelector('.scatter');
-  let notes=[],flight=null;
+  let flight=null,litAt=-10,litHeight=0,glowAnimation;
+  const keyName='fir-colours-v1-'+(fromDudu?'bubu':'public');
+  const placed=new Map();
+  try{
+    const saved=JSON.parse(localStorage.getItem(keyName));
+    if(Array.isArray(saved))for(const pair of saved){
+      if(!Array.isArray(pair))continue;
+      const [i,c]=pair;
+      if(Number.isInteger(i)&&slots[i]&&Number.isInteger(c)&&palette[c])placed.set(i,c);
+    }
+  }catch{}
   const point=new T.Vector3();
-  // Project a front-facing slot through the same camera as the tree.
-  function nearest(x,y,kind){
-    if(flight!==null&&kind==='read')return null;
-    let best=null,dist=kind==='read'?Math.max(18,scale*.32):Math.max(48,scale*.92);
+  function place(color,x,y){
+    if(flight!==null)return false;
+    const auto=x===undefined;
+    let best=null,score=Infinity;
     for(const [slot,{pos}] of slots.entries()){
-      const hasNote=notes.some(n=>n.slot===slot);
-      const tagged=hasNote||(notes.length<10&&swingTags.has(slot));
-      if(kind==='read'?!tagged:hasNote)continue;
       point.copy(pos);
       if(renderer)point.applyMatrix4(fir.tree.matrixWorld);
       if(point.z<(renderer?fir.tree.position.z:0)-.01)continue;
-      const dx=width*.5+point.x*scale-x;
-      const dy=ground-(3.35+(point.y-3.35-.1*(point.z-(renderer?0:.72)))/Math.sqrt(1.01))*scale-y;
-      const d=Math.hypot(dx,dy);
-      if(d<dist){best=slot;dist=d}
+      const sx=width*.5+point.x*scale;
+      const sy=ground-(3.35+(point.y-3.35-.1*(point.z-(renderer?0:.72)))/Math.sqrt(1.01))*scale;
+      const distance=auto?Math.random():Math.hypot(sx-x,sy-y)/scale;
+      if(!auto&&distance>.86)continue;
+      // Favour a bare branch, but let a direct drop change an existing colour.
+      const occupied=slot<baseCount||placed.has(slot);
+      const cost=distance+(occupied?(auto?2:.21):0)+(placed.has(slot)&&auto?2:0);
+      if(cost<score){score=cost;best={slot,sx,sy}}
     }
-    return best;
+    if(!best)return false;
+    const {slot,sx,sy}=best;
+    placed.set(slot,color);
+    try{localStorage.setItem(keyName,JSON.stringify([...placed]))}catch{}
+    fir?.decorations.decorate(placed);
+    state.lastDrag=elapsed;state.velocity=0;
+    litAt=elapsed;litHeight=slots[slot].pos.y;
+    burst(sx,sy,26);
+    glowAnimation?.cancel();
+    const layer=renderer?canvas:root.querySelector('#fallback');
+    glowAnimation=layer.animate([{filter:'brightness(1.65) drop-shadow(0 0 12px #ffd58880)'},{filter:'brightness(1) drop-shadow(0 0 0 transparent)'}],
+      {duration:state.quiet?450:950,easing:'ease-out'});
+    refresh();
+    return true;
   }
   function fallback(){
     root.classList.remove('impact');
@@ -68,6 +92,7 @@ export function createStage(root,fromDudu,onNote) {
       fir=buildFir(scene,Math.min(innerWidth,innerHeight)<600);
       // Set the broad skirt far enough back to clear the five parcel bows.
       fir.tree.position.z=-.72;
+      fir.decorations.decorate(placed);
       boxes=parcels(scene,fir);
     } catch (e) {
       console.warn('Using the still winter scene',e);
@@ -152,7 +177,7 @@ export function createStage(root,fromDudu,onNote) {
       ctx.fillStyle=light;ctx.fillRect(-pad,-pad,paddedWidth,paddedHeight);ctx.globalAlpha=1;
     }
     // Match the static render's orthographic projection on non-WebGL devices.
-    if(!renderer)for(const {slot,color} of notes){
+    if(!renderer)for(const [slot,color] of placed){
       const {pos,size}=slots[slot];
       if(pos.z<0)continue;
       const x=width*.5+pos.x*scale,y=ground-(3.35+(pos.y-3.35-.1*(pos.z-.72))/Math.sqrt(1.01))*scale;
@@ -160,7 +185,7 @@ export function createStage(root,fromDudu,onNote) {
       const tint=ctx.createRadialGradient(x-.35*r,y-.45*r,0,x,y,r);
       tint.addColorStop(0,'white');tint.addColorStop(.21,palette[color]);tint.addColorStop(.78,palette[color]);tint.addColorStop(1,'#243047');
       ctx.fillStyle=tint;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
-      ctx.fillStyle='#fffbec';ctx.fillRect(x-.3*r,y+.55*r,.6*r,.86*r);
+      ctx.fillStyle='#f6c55b';ctx.fillRect(x-.24*r,y-1.23*r,.48*r,.26*r);
     }
     ctx.fillStyle='#fffcf3';
     const count=Math.min(580,Math.round(width*height/2300+83));
@@ -221,6 +246,8 @@ export function createStage(root,fromDudu,onNote) {
       fir.star.scale.setScalar((.19+.81*intro)*(1+.022*Math.sin(2*t)+.32*flare));
       fir.uniforms.time.value=t;
       fir.uniforms.flash.value=flare*3;
+      fir.uniforms.litHeight.value=litHeight;
+      fir.uniforms.litAge.value=state.quiet?10:elapsed-litAt;
       for(const b of boxes){
         const giftScale=fromDudu&&!state.quiet?ease((t-.71-Math.abs(b.x)*.094)/.48):1;
         b.group.scale.setScalar(Math.max(.001,giftScale));
@@ -283,11 +310,7 @@ export function createStage(root,fromDudu,onNote) {
   function end(e){
     const g=state.grab;
     if(!g||g.id!==e.pointerId)return;
-    if(!g.moved&&e.type==='pointerup'){
-      const slot=nearest(e.clientX,e.clientY,'read');
-      if(slot!==null)onNote(slot);
-      else burst(e.clientX,e.clientY);
-    }
+    if(!g.moved&&e.type==='pointerup')burst(e.clientX,e.clientY);
     if(e.timeStamp-g.time>100)state.velocity=0;
     state.grab=null;state.lastDrag=elapsed;
   }
@@ -301,21 +324,7 @@ export function createStage(root,fromDudu,onNote) {
   const observer=new ResizeObserver(resize);observer.observe(root);
   resize();visibility();
   return {
-    decorate(items){
-      notes=items;
-      fir?.decorations.decorate(notes);
-      refresh();
-    },
-    slot(x,y){
-      if(x!==undefined)return nearest(x,y,'place');
-      return nearest(width/2,ground-3.65*scale,'place')??
-        slots.findIndex((s,i)=>s.pos.z>0&&s.pos.y>1.55&&!notes.some(n=>n.slot===i));
-    },
-    focus(slot){
-      const pos=fir?.decorations.slots[slot]?.pos;
-      if(!pos)return;
-      state.yaw=-Math.atan2(pos.x,pos.z);state.velocity=0;state.lastDrag=elapsed;refresh();
-    },
+    place,
     scatter(){
       if(state.quiet||!renderer||flight!==null)return;
       state.velocity=0;
@@ -339,6 +348,7 @@ export function createStage(root,fromDudu,onNote) {
     turn(sign){state.yaw+=sign*.32;state.lastDrag=elapsed;state.velocity=0;refresh()},
     reset(){state.yaw=state.velocity=0;state.lastDrag=elapsed;refresh()},
     destroy(){
+      glowAnimation?.cancel();
       cancelAnimationFrame(frame);observer.disconnect();listeners.forEach(f=>f());
       scene?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});renderer?.dispose();
     }
