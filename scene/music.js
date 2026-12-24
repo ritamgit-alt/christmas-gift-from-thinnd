@@ -1,6 +1,6 @@
-// Keep the original site’s opt-in music box.
+// The original site’s opt-in music box, plus sounds for tapping the star and presents.
 export function musicBox(onChange) {
-  const audio = { ctx: null, master: null, on: false, step: 0, nextT: 0, timer: null };
+  const audio = { ctx: null, master: null, taps: null, bells: null, on: false, paused: false, step: 0, nextT: 0, timer: null };
   const STEP = 0.22; // seconds per eighth note
   const midiFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -18,7 +18,7 @@ export function musicBox(onChange) {
   for (const [m, len] of MELODY) for (let i = 0; i < len; i++) EIGHTHS.push(m);
   const BASS = [48, 48, 55, 48, 53, 55, 48, 55];
 
-  function playNote(freq, when, dur, vol) {
+  function playNote(freq, when, dur, vol, out = audio.master) {
     const ctx = audio.ctx;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, when);
@@ -35,7 +35,7 @@ export function musicBox(onChange) {
     o1.connect(g);
     o2.connect(g2);
     g2.connect(g);
-    g.connect(audio.master);
+    g.connect(out);
     o1.start(when);
     o2.start(when);
     o1.stop(when + dur + 0.1);
@@ -44,7 +44,7 @@ export function musicBox(onChange) {
 
   function scheduleLoop() {
     const ctx = audio.ctx;
-    if (!ctx || ctx.state !== "running") return;
+    if (!audio.on || ctx.state !== "running") return;
     while (audio.nextT < ctx.currentTime + 0.4) {
       const m = EIGHTHS[audio.step % EIGHTHS.length];
       if (m > 0) playNote(midiFreq(m), audio.nextT, 1.6, 0.40);
@@ -56,43 +56,113 @@ export function musicBox(onChange) {
     }
   }
 
-  function startAudio() {
-    if (audio.ctx) {
-      audio.ctx.resume();
-      return;
-    }
+  function wake() {
+    if (audio.ctx) return true;
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
+    if (!AC) return false;
     // iPhones mute Web Audio in silent mode unless the page asks for playback.
     try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
-    audio.ctx = new AC();
-    audio.master = audio.ctx.createGain();
+    const ctx = audio.ctx = new AC();
+    audio.master = ctx.createGain();
     audio.master.gain.value = 0.38;
-    audio.master.connect(audio.ctx.destination);
-    audio.on = true;
-    audio.nextT = audio.ctx.currentTime + 0.1;
-    audio.timer = setInterval(scheduleLoop, 90);
-    onChange(audio.on);
+    audio.master.connect(ctx.destination);
+    // A soft echo for the bells, and a limiter for anyone hammering the star.
+    const limit = ctx.createDynamicsCompressor(), echo = ctx.createDelay(1);
+    const fade = ctx.createGain(), air = ctx.createBiquadFilter();
+    audio.taps = ctx.createGain();
+    audio.bells = ctx.createGain();
+    audio.taps.gain.value = 0.29;
+    limit.threshold.value = -14;
+    limit.ratio.value = 12;
+    echo.delayTime.value = 0.21;
+    fade.gain.value = 0.3;
+    air.type = "lowpass";
+    air.frequency.value = 3600;
+    audio.bells.connect(audio.taps).connect(limit).connect(ctx.destination);
+    audio.bells.connect(echo).connect(air).connect(fade).connect(audio.taps);
+    fade.connect(echo);
+    return true;
   }
 
   function toggleAudio() {
-    if (!audio.ctx) {
-      startAudio();
-      return;
-    }
+    if (!wake()) return;
     audio.on = !audio.on;
-    if (audio.on) audio.ctx.resume();
-    else audio.ctx.suspend();
+    audio.paused = !audio.on;
+    if (audio.on) {
+      audio.ctx.resume();
+      if (!audio.timer) {
+        audio.nextT = audio.ctx.currentTime + 0.1;
+        audio.timer = setInterval(scheduleLoop, 90);
+      }
+    } else audio.ctx.suspend();
     onChange(audio.on);
   }
 
+  // Short recordings for the taps, made with ElevenLabs. They decode before the
+  // first tap. The music box's own voice stands in for a note that didn't load.
+  const clips = {};
+  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  for (const name of Offline ? ["paper", "tine", "bell", "shimmer", "cascade"] : []) {
+    fetch(`assets/sounds/${name}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then((bytes) => new Offline(1, 1, 44100).decodeAudioData(bytes))
+      .then((clip) => { clips[name] = clip; })
+      .catch(() => {});
+  }
+
+  // Pausing the music asks for quiet, so the taps go quiet with it.
+  function ready() {
+    if (audio.paused || !wake()) return 0;
+    if (audio.ctx.state !== "running") audio.ctx.resume().catch(() => {});
+    return audio.ctx.currentTime + 0.01;
+  }
+
+  function play(name, when, vol, out = audio.taps, rate = 1) {
+    if (!clips[name]) return;
+    const source = audio.ctx.createBufferSource(), g = audio.ctx.createGain();
+    source.buffer = clips[name];
+    source.playbackRate.value = rate;
+    g.gain.value = vol;
+    source.connect(g).connect(out);
+    source.start(when);
+  }
+
+  // Retune a recorded note from the pitch it was made at.
+  const PITCH = { tine: 83, bell: 99 };
+  function ring(name, m, when, vol) {
+    if (clips[name]) play(name, when, vol, audio.bells, 2 ** ((m - PITCH[name]) / 12));
+    else playNote(midiFreq(m), when, 1.4, vol, audio.bells);
+  }
+
+  // Paper rustles, then three notes ring out as the card opens. Each present has
+  // its own three. All of them suit any bar of the tune.
+  const GIFTS = [[79, 84, 88], [81, 86, 91], [84, 88, 93], [86, 91, 96], [88, 93, 98]];
+  function gift(i) {
+    const t = ready();
+    if (!t) return;
+    play("paper", t, 0.8);
+    GIFTS[i].forEach((m, n) => ring("tine", m, t + 0.3 + n * 0.09, 0.42));
+  }
+
+  // The same bright chord, starting higher with each tap. The third tap sends a
+  // cascade of chimes down with the shooting stars.
+  const STAR = [[84, 88, 91, 96], [88, 91, 96, 100], [91, 96, 100, 103]];
+  function star(tap) {
+    const t = ready();
+    if (!t) return;
+    STAR[tap - 1].forEach((m, n) =>
+      ring(n === 3 ? "bell" : "tine", m, t + n * 0.055, n === 3 ? 0.3 : 0.34));
+    if (tap === 3) play("cascade", t + 0.24, 0.75);
+    else play("shimmer", t + 0.12, 0.42, audio.taps, tap === 2 ? 1.12 : 1);
+  }
+
   const visible = () => {
-    if (!audio.ctx || !audio.on) return;
+    if (!audio.ctx || audio.paused) return;
     if (document.hidden) audio.ctx.suspend();
     else audio.ctx.resume().catch(() => {});
   };
   document.addEventListener("visibilitychange", visible);
-  return {toggleAudio, destroy() {
+  return {toggleAudio, gift, star, destroy() {
     document.removeEventListener("visibilitychange", visible);
     clearInterval(audio.timer);
     audio.ctx?.close();

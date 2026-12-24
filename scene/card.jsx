@@ -131,13 +131,14 @@ function Card(){
   useLayoutEffect(()=>{if(online)stage.current.show(board.items)},[board]);
   function lightStar(){
     stage.current.star();
-    if(++taps.current===3){
+    box.current.star(++taps.current);
+    if(taps.current===3){
       taps.current=0;
       setShower(n=>n+1);
     }
   }
   const open=i=>{
-    clearTimeout(timer.current);clearTimeout(lookTimer.current);stage.current.gift(i);
+    clearTimeout(timer.current);clearTimeout(lookTimer.current);stage.current.gift(i);box.current.gift(i);
     timer.current=setTimeout(()=>setNote(drawWish(deck.current)),matchMedia('(prefers-reduced-motion: reduce)').matches?0:345);
   };
   return <main ref={root} tabIndex={-1} aria-labelledby="greeting">
