@@ -4,15 +4,28 @@
 
 **A Christmas card, but it understood the assignment.**
 
-One link. One very important question. Kisses. A star to tap. Then a whole 3D Christmas tree you can decorate, or blow up. No judgement.
+One link. One very important question. Kisses. A star to tap. Then a whole 3D Christmas tree you can decorate, sign, or blow up. No judgement.
 
 ### [✨ Open the card ✨](https://christmas-gift-from-thinnd.vercel.app/)
+
+### [💌 Leave a message on the tree](https://christmas-gift-from-thinnd.vercel.app/?to=Everyone)
 
 <sub>Backup link: [GitHub Pages](https://ritamgit-alt.github.io/christmas-gift-from-thinnd/)</sub>
 
 <img src="assets/readme-preview.webp" width="820" alt="Three phone screens: Dudu asking Bubu a question, a star inside a heart of lights, and a decorated 3D Christmas tree with presents">
 
 </div>
+
+## What's new ✨
+
+**December 2026: the tree is a group chat now.**
+
+- 💌 **Shared messages.** Hang a bauble, write something on it, and everyone with a tree link can read it.
+- 🔍 **Bauble zoom.** Tap a tagged bauble and fly right up to it.
+- 📜 **Christmas messages list.** All of them in one place, newest first.
+- 🎁 **Polite presents.** If one's blocking the bauble you're reading, it scoots out of the way.
+- 🔗 **One link for everything.** The story and the tree share a page, so there's no jump between them.
+- 🔊 **Sound's back,** and the tree opens without the lag.
 
 ## The lore 🐻🐼
 
@@ -29,7 +42,7 @@ Refresh to watch it all again.
 | Sending it to | Use | What they get |
 | --- | --- | --- |
 | Your Bubu | [the main link](https://christmas-gift-from-thinnd.vercel.app/) | The full story, then the tree |
-| Literally anyone else | the main link + [`?to=Mum`](https://christmas-gift-from-thinnd.vercel.app/?to=Mum) | Just the tree, with their name on it |
+| Literally anyone else | the main link + [`?to=Mum`](https://christmas-gift-from-thinnd.vercel.app/?to=Mum) | The shared tree with their name on it, messages included |
 
 Swap `Mum` for any name. Heads up: the story isn't locked, so anyone with the main link can watch it. Old `bubu.html` links still work.
 
@@ -40,27 +53,46 @@ Swap `Mum` for any name. Heads up: the story isn't locked, so anyone with the ma
 | Drag it, or use the ← → keys | The tree turns. Press **R** to reset it |
 | Tap a present | A random wish. You'll see all 12 before any repeat |
 | Tap the big star three times | Shooting stars. Make a wish |
-| Drag a bauble onto a branch | It hangs there and the tree lights up. 12 colours. On phones, tap **Decorate** first |
-| Tap a bauble with a paper tag 🔍 (`?to=` links only) | You zoom right in and read the message somebody left on it |
-| Hang your own bauble (`?to=` links only) | You zoom in and get a card to write on. Everyone gets 10 baubles |
-| Open **Christmas messages** 💌 (`?to=` links only) | Every message on the tree, newest first. Tap one to fly to its bauble |
+| Drag a bauble onto a branch | It hangs there and the tree lights up. 12 colours. On phones, tap **Decorate** first. On `?to=` links you can write on it too |
 | Tap the music button | Jingle Bells, music box edition |
 | Hit **Explode** 💥 | Branches and baubles everywhere. It puts itself back together in about 6 seconds. Iconic |
+
+## Leave a message 💌
+
+<div align="center">
+
+<img src="assets/readme-messages.webp" width="820" alt="The messages feature with sample messages: a close-up of a teal bauble with a card hanging from it, and the Christmas messages list on a phone">
+
+<sub>Sample messages. The real tree is whatever you all make it.</sub>
+
+</div>
+
+1. Open any `?to=` link, like [this one](https://christmas-gift-from-thinnd.vercel.app/?to=Everyone).
+2. Drag a bauble onto the tree. You'll zoom in and get a card to write on.
+3. Hit **Done**. It gets a little paper tag, and other people see it within about a minute.
+
+To read what everyone else wrote, tap a tagged bauble or open **Christmas messages**. On phones, that's the speech bubble at the bottom.
+
+**House rules**
+
+- **It's one tree.** Mum's link and Dad's link show the same messages.
+- **It's public, like actually public.** Anyone with a link can read it, so no secrets, phone numbers or addresses.
+- **10 baubles each, 140 characters max.** Choose wisely.
+- **Be nice.** Most swear words turn into `****`, and I can take down any message.
+- **Only you can edit yours.** Tap your bauble to change it or take it down. That only works in the browser you hung it from, and clearing your browser data ends it.
+- **What gets saved:** the bauble's place and colour, your words, the time, and a scrambled random ID so you can edit it later. No name, no email.
 
 ## Good to know 👀
 
 - **Sound:** most browsers stay quiet until you tap something. On iPhones with iOS 16.4 or later, it's meant to play even on silent, so maybe not in a lecture.
-- **Every `?to=` link opens the same tree.** Hang something from Mum's link and Dad sees it on his. New baubles show up within about a minute.
-- **Messages are public, like actually public:** anyone with a link can read them, so no secrets, phone numbers or addresses. Max 140 characters, and swear words turn into `****`.
-- **Only you can change yours.** Tap your bauble to edit the message or take it down. This works from the browser you hung it in, so clearing your browser data means you can't edit it any more.
-- **Bubu's tree is separate.** No messages, no shared baubles, nothing sent anywhere. Colours added there stay in that browser, and the ending of the story is exactly how it was.
+- **Bubu's tree is separate.** No messages, no shared baubles, nothing sent anywhere. Colours added there stay in that browser.
 - **No app, no sign-up, no ads, no trackers.** Just vibes.
 - **Reduced motion:** if your device asks for less movement, the card listens.
-- **No 3D support?** You get a still version of the tree, and the gifts, music and colours still work.
+- **No 3D support?** You get a still version of the tree, and the gifts, music, colours and messages still work.
 
 ## How it's made 🛠️
 
-[Three.js](https://threejs.org/) for the 3D, [React](https://react.dev/) for the buttons and notes, and [esbuild](https://esbuild.github.io/) to bundle it. The shared messages run on one small [Vercel Function](https://vercel.com/docs/functions) that keeps them in a private [Vercel Blob](https://vercel.com/docs/vercel-blob) file. If that's ever down, the tree still works, just without messages.
+[Three.js](https://threejs.org/) for the 3D, [React](https://react.dev/) for the buttons and message cards, and [esbuild](https://esbuild.github.io/) to bundle it. The shared messages run on one small [Vercel Function](https://vercel.com/docs/functions) that keeps them in a private [Vercel Blob](https://vercel.com/docs/vercel-blob) file. If that's ever down, the tree still works, just without messages. The GitHub Pages copy uses the same one, so both sites show the same tree.
 
 The tree has up to 5,760 needle sprays and starts with 118 baubles. It gets built quietly in the background while you're busy tapping the star, so the big reveal doesn't lag.
 
@@ -89,8 +121,6 @@ The tree has up to 5,760 needle sprays and starts with 118 baubles. It gets buil
 | `scene/stage.js` | Screen fit, motion, touch and keyboard |
 | `scene/prepare.js` | Splits the build across frames so nothing freezes |
 
-**Running your own copy?** Connect a private Blob store to the Vercel project. To be able to take down anyone's message, add an `OWNER_KEY` environment variable with a long passphrase, then open `/?to=Me#owner=your-passphrase` once in your browser.
-
 Want the full nerd version? [Design and rendering notes](scene/DESIGN.md).
 
 </details>
@@ -103,7 +133,7 @@ cd christmas-gift-from-thinnd
 python3 -m http.server 8000
 ```
 
-Then open [localhost:8000](http://localhost:8000/) for the whole card, or [localhost:8000/?to=Bestie](http://localhost:8000/?to=Bestie) for just the tree.
+Then open [localhost:8000](http://localhost:8000/) for the whole card, or [localhost:8000/?to=Bestie](http://localhost:8000/?to=Bestie) for just the tree. Shared messages need the Vercel part below, so here the tree works without them.
 
 Changed something in `scene/`? Rebuild `winter.js` with Node.js 20 or newer:
 
@@ -112,6 +142,21 @@ cd scene
 npm ci
 npm run build
 ```
+
+<details>
+<summary><b>Want shared messages on your own copy?</b></summary>
+
+<br>
+
+1. Import your fork into [Vercel](https://vercel.com/new).
+2. Create a **private** [Blob store](https://vercel.com/docs/vercel-blob) and connect it to the project.
+3. Add an environment variable called `OWNER_KEY` with a long passphrase. Letters, numbers and hyphens are safest.
+4. Redeploy.
+5. Open `/?to=Me#owner=your-passphrase` once in your own browser. You can now take down any message, so keep that link to yourself.
+
+Using GitHub Pages too? Change the two site addresses in `scene/board.js` and `api/notes.js` to yours, then rebuild. By my maths, Vercel's free plan covers about 1,000 new messages a month.
+
+</details>
 
 ## License 📜
 
