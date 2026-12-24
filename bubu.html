@@ -1094,7 +1094,7 @@ window.bearCels={"ask":{"w":200,"h":200,"frames":[[0,100],[1,100],[2,100],[3,100
       const src = ctx.createBufferSource(), gain = ctx.createGain();
       src.buffer = clip;
       src.playbackRate.value = [1, .98, 1, 1.035][step];
-      gain.gain.value = [.48, .82, .9, 1][step];
+      gain.gain.value = 1.6 * [.48, .82, .9, 1][step];
       src.connect(gain).connect(ctx.destination);
       src.onended = () => { src.disconnect(); gain.disconnect(); };
       src.start();
