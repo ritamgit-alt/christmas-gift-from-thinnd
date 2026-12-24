@@ -4,21 +4,133 @@ import {parcels,giftSpecs} from './parcels';
 import {slots,palette,baseCount} from './ornaments';
 import {duration} from './explosion';
 import {paintNight} from './night';
+import {finish,spread} from './prepare';
 
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
 const ease=t=>1-(1-clamp(t))**3;
 const TAU=Math.PI*2;
-export function createStage(root,fromDudu) {
-  const bg=root.querySelector('#village'),canvas=root.querySelector('#fir'),fx=root.querySelector('#flakes');
+// Leave room for the largest kick (18px) on every moving layer.
+const pad=20;
+
+export function measure(root){
+  const width=root.clientWidth,height=root.clientHeight;
+  const style=getComputedStyle(root);
+  const safeTop=parseFloat(style.paddingTop)||0;
+  const safeBottom=parseFloat(style.paddingBottom)||0;
+  const dpr=Math.min(devicePixelRatio||1,2.25,Math.sqrt(3350000/(width*height)));
+  const portrait=width/height<.79;
+  const h=height-safeTop-safeBottom;
+  const scale=Math.min(width/5.76,h*(portrait?.099:.096));
+  const ground=safeTop+h*(portrait?.56:.55)+scale*3.35;
+  return {width,height,dpr,safeTop,safeBottom,h,scale,ground};
+}
+export function* paintSky(canvas,{width,height,dpr,ground,scale}){
+  const key=[width,height,dpr,ground,scale].join();
+  if(canvas.dataset.sky===key)return;
+  yield* paintNight(canvas,width+2*pad,height+2*pad,dpr,ground+pad,scale);
+  canvas.dataset.sky=key;
+}
+// Returns null when WebGL 2 is missing.
+export function* buildWorld(canvas){
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
+  if(!gl)return null;
+  yield;
+  const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true});
+  try{
+    renderer.setClearColor(0,0);
+    const scene=new T.Scene();
+    const camera=new T.OrthographicCamera(-1,1,1,-1,.1,80);
+    scene.add(new T.HemisphereLight(0xffeddb,0xb7b9ff,1.54));
+    const key=new T.DirectionalLight(0xffedbc,2.1);
+    key.position.set(-5,9,6);
+    const rim=new T.DirectionalLight(0xffbe64,1.6);
+    rim.position.set(6,4,-3);
+    scene.add(key,rim);
+    const fir=yield* buildFir(scene,Math.min(innerWidth,innerHeight)<600);
+    // Set the broad skirt far enough back to clear the five parcel bows.
+    fir.tree.position.z=-.72;
+    const boxes=yield* parcels(scene,fir);
+    return {renderer,scene,camera,fir,boxes};
+  }catch(e){
+    renderer.dispose();
+    throw e;
+  }
+}
+// Fit the drawing buffer and camera to the resting tree, or to the whole
+// padded view while its pieces are in the air.
+export function frameWorld(canvas,world,{width,height,dpr,scale,ground},flying){
+  const cssW=flying?width+2*pad:Math.min(width,scale*7.7);
+  const cssH=flying?height+2*pad:Math.min(height,scale*8.6);
+  const pixelSize=Math.min(dpr,Math.sqrt(1610000/(cssW*cssH)));
+  const facing=ground-3.35*scale;
+  const top=flying?-pad:facing-cssH/2;
+  canvas.style.cssText='width:'+cssW+'px;height:'+cssH+'px;left:'+((width-cssW)/2)+'px;top:'+top+'px';
+  if(world){
+    const {renderer,camera,fir}=world;
+    const w=Math.round(cssW*pixelSize),h=Math.round(cssH*pixelSize);
+    // Resizing clears and reallocates the buffer even at the same size.
+    if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false);
+    camera.left=-cssW/scale/2; camera.right=-camera.left;
+    camera.top=(facing-top)/scale;camera.bottom=camera.top-cssH/scale;
+    camera.position.set(0,6.35,30);
+    camera.lookAt(0,3.35,0);
+    camera.updateProjectionMatrix();
+    fir.uniforms.px.value=scale*pixelSize;
+  }else canvas.style.display='none';
+  return pixelSize;
+}
+
+// Draw each piece once so its buffers reach the GPU before the entrance.
+function* upload({renderer,scene,camera}){
+  const parts=[];
+  scene.traverse(o=>{if(o.isMesh||o.isPoints)parts.push(o)});
+  for(const o of parts)o.visible=false;
+  for(const o of parts){
+    o.visible=true;
+    renderer.render(scene,camera);
+    o.visible=false;
+    yield;
+  }
+  for(const o of parts)o.visible=true;
+}
+// Build and warm up the scene on detached canvases while the star game runs.
+export async function prepareStage(waiting){
+  const probe=document.createElement('div');
+  probe.style.cssText='position:fixed;left:0;top:0;width:100%;height:100dvh;box-sizing:border-box;visibility:hidden;pointer-events:none;'+
+    'padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';
+  document.body.append(probe);
+  const view=measure(probe);
+  probe.remove();
+  const canvas=document.createElement('canvas'),sky=document.createElement('canvas');
+  canvas.id='fir';sky.id='village';
+  await spread(paintSky(sky,view),waiting);
+  // Reading a pixel back makes the browser finish the queued drawing now.
+  await createImageBitmap(sky,0,0,1,1);
+  const world=await spread(buildWorld(canvas),waiting);
+  if(world){
+    frameWorld(canvas,world,view);
+    await world.renderer.compileAsync(world.scene,world.camera);
+    await spread(upload(world),waiting);
+  }
+  return {canvas,sky,world};
+}
+
+// `ready` holds canvases and a scene built ahead of time by prepareStage.
+export function createStage(root,fromDudu,ready) {
+  let bg=root.querySelector('#village'),canvas=root.querySelector('#fir');
+  const fx=root.querySelector('#flakes');
+  if(ready?.world?.renderer.getContext().isContextLost())ready=null;
+  if(ready){
+    bg.replaceWith(ready.sky);bg=ready.sky;
+    canvas.replaceWith(ready.canvas);canvas=ready.canvas;
+  }
   const moon=root.querySelector('#moon');
   const ctx=fx.getContext('2d'), target=root.querySelector('.star-btn');
   const buttons=Array.from(root.querySelectorAll('.present'));
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const state={yaw:0,velocity:0,quiet:motion.matches,lastDrag:-6,hit:-10,grab:null};
   let renderer,scene,camera,fir,boxes=[],frame,elapsed=0,prior=0;
-  let width,height,scale,ground,dpr,pixelSize=1,dirty=true;
-  // Leave room for the largest kick (18px) on every moving layer.
-  const pad=20;
+  let view,viewKey,width,height,scale,ground,dpr,pixelSize=1,dirty=true;
   let paddedWidth,paddedHeight;
   const particles=[],flakes=Array.from({length:580},()=>({
     x:Math.random(),y:Math.random(),size:Math.random()**3,phase:Math.random()*TAU
@@ -79,23 +191,10 @@ export function createStage(root,fromDudu) {
   }
   function init(){
     try {
-      const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
-      if(!gl) return fallback();
-      renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true});
-      renderer.setClearColor(0,0);
-      scene=new T.Scene();
-      camera=new T.OrthographicCamera(-1,1,1,-1,.1,80);
-      scene.add(new T.HemisphereLight(0xffeddb,0xb7b9ff,1.54));
-      const key=new T.DirectionalLight(0xffedbc,2.1);
-      key.position.set(-5,9,6);
-      const rim=new T.DirectionalLight(0xffbe64,1.6);
-      rim.position.set(6,4,-3);
-      scene.add(key,rim);
-      fir=buildFir(scene,Math.min(innerWidth,innerHeight)<600);
-      // Set the broad skirt far enough back to clear the five parcel bows.
-      fir.tree.position.z=-.72;
+      const world=ready?ready.world:finish(buildWorld(canvas));
+      if(!world)return fallback();
+      ({renderer,scene,camera,fir,boxes}=world);
       fir.decorations.decorate(placed);
-      boxes=parcels(scene,fir);
     } catch (e) {
       console.warn('Using the still winter scene',e);
       renderer?.dispose();
@@ -103,32 +202,16 @@ export function createStage(root,fromDudu) {
     }
   }
   function rescale(){
-    const cssW=flight===null?Math.min(width,scale*7.7):paddedWidth;
-    const cssH=flight===null?Math.min(height,scale*8.6):paddedHeight;
-    pixelSize=Math.min(dpr,Math.sqrt(1610000/(cssW*cssH)));
-    const facing=ground-3.35*scale;
-    const top=flight===null?facing-cssH/2:-pad;
-    canvas.style.cssText='width:'+cssW+'px;height:'+cssH+'px;left:'+((width-cssW)/2)+'px;top:'+top+'px';
-    if(renderer){
-      renderer.setSize(Math.round(cssW*pixelSize),Math.round(cssH*pixelSize),false);
-      camera.left=-cssW/scale/2; camera.right=-camera.left;
-      camera.top=(facing-top)/scale;camera.bottom=camera.top-cssH/scale;
-      camera.position.set(0,6.35,30);
-      camera.lookAt(0,3.35,0);
-      camera.updateProjectionMatrix();
-      fir.uniforms.px.value=scale*pixelSize;
-    }else canvas.style.display='none';
+    pixelSize=frameWorld(canvas,renderer&&{renderer,camera,fir},view,flight!==null);
   }
   function resize(){
-    width=root.clientWidth;height=root.clientHeight;
-    if(!width||!height)return;
-    dpr=Math.min(devicePixelRatio||1,2.25,Math.sqrt(3350000/(width*height)));
-    const portrait=width/height<.79;
-    const safeTop=parseFloat(getComputedStyle(root).paddingTop)||0;
-    const safeBottom=parseFloat(getComputedStyle(root).paddingBottom)||0;
-    const h=height-safeTop-safeBottom;
-    scale=Math.min(width/5.76,h*(portrait?.099:.096));
-    ground=safeTop+h*(portrait?.56:.55)+scale*3.35;
+    if(!root.clientWidth||!root.clientHeight)return;
+    const next=measure(root),key=Object.values(next).join();
+    // The observer reports the initial size again right after the first layout.
+    if(key===viewKey)return;
+    view=next;viewKey=key;
+    ({width,height,dpr,scale,ground}=view);
+    const {safeTop,h}=view;
     const px=x=>x+'px';
     root.style.setProperty('--floor',px(ground));
     root.style.setProperty('--moon-height',px(Math.max(safeTop+h*.186,ground-7.15*scale)));
@@ -149,7 +232,7 @@ export function createStage(root,fromDudu) {
       layer.style.width=paddedWidth+'px';
       layer.style.height=paddedHeight+'px';
     }
-    paintNight(bg,paddedWidth,paddedHeight,dpr,ground+pad,scale);
+    finish(paintSky(bg,view));
     fx.width=paddedWidth*dpr;fx.height=paddedHeight*dpr;
     ctx.setTransform(dpr,0,0,dpr,pad*dpr,pad*dpr);
     rescale();dirty=true;
@@ -240,11 +323,15 @@ export function createStage(root,fromDudu) {
       fir.star.rotation.y=.27*Math.sin(.94*t);
       fir.star.rotation.z=.049*Math.sin(1.37*t);
       const intro=fromDudu&&!state.quiet?ease((t-.05)/1.15):1;
-      fir.star.position.y=6.62-(1-intro)*((height/2-(ground-6.62*scale))/scale);
+      // Start exactly over the invitation's star, allowing for the camera tilt.
+      const from=3.35+.31+Math.sqrt(1.01)*((ground-height/2)/scale-3.35);
+      fir.star.position.y=from+(6.62-from)*intro;
       fir.star.position.z=3.1*(1-intro);
       const reveal=fromDudu&&!state.quiet?ease((t-.05)/1.32):1;
       fir.tree.scale.setScalar(Math.max(.001,reveal));
       fir.tree.position.y=(1-reveal)*1.6;
+      // Grow the lights with the tree or they merge into a white blob.
+      fir.uniforms.px.value=scale*pixelSize*reveal;
       fir.star.scale.setScalar((.19+.81*intro)*(1+.022*Math.sin(2*t)+.32*flare));
       fir.uniforms.time.value=t;
       fir.uniforms.flash.value=flare*3;
@@ -272,7 +359,6 @@ export function createStage(root,fromDudu) {
       if(slowFrames>30 && pixelSize>1.1){
         slowFrames=0;pixelSize=Math.max(1,pixelSize*.8);
         renderer.setSize(canvas.clientWidth*pixelSize,canvas.clientHeight*pixelSize,false);
-        fir.uniforms.px.value=scale*pixelSize;
       }
     }
     snow(dt);dirty=false;

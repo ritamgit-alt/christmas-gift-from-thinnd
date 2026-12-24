@@ -36,7 +36,7 @@ The site is static. Serve the repository with `python3 -m http.server 8000`, the
 - `scene/parcels.js` builds the five gifts and their ribbons.
 - `scene/stage.js` fits the view to the screen and handles motion, touch and keyboard controls.
 - `scene/night.js` paints the landscape. `scene/music.js` keeps the original music box.
-- `index.html` and `winter.css` provide the page and layout. `bubu.html` loads the same tree after the star game.
+- `index.html` and `winter.css` provide the page and layout. `bubu.html` builds the same tree in the background during the star game, and `scene/prepare.js` splits that work across frames.
 
 To rebuild the committed `winter.js` after a source edit, use Node.js 20 or newer.
 

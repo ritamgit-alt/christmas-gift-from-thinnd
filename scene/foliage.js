@@ -38,7 +38,7 @@ function sprayGeometry(small){
   return geo;
 }
 
-export function foliage(tree,small,solid){
+export function* foliage(tree,small,solid){
   let seed=553;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const vary=amount=>(rand()-.5)*amount;
@@ -106,7 +106,9 @@ export function foliage(tree,small,solid){
       const shoot=tip.clone().addScaledVector(tangent,vary(.22));
       shoot.y+=.13+rand()*.12;
       twig(branch(.84),shoot,.31-.13*t,.87);
+      if(i%4===3)yield;
     }
+    yield;
   }
   sprays.count=index;
   tree.add(sprays);
