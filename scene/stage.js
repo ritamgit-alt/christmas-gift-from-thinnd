@@ -422,7 +422,9 @@ export function createStage(root,fromDudu,ready,tapped) {
       fir.uniforms.litAge.value=state.quiet?10:elapsed-litAt;
       for(const b of boxes){
         const giftScale=fromDudu&&!state.quiet?ease((t-.71-Math.abs(b.x)*.094)/.48):1;
-        b.group.scale.setScalar(Math.max(.001,giftScale));
+        // A present in front of the close-up shrinks out of its way.
+        const aside=focus?.blocked.includes(b)?ease(focus.k/.6):0;
+        b.group.scale.setScalar(Math.max(.001,giftScale*(1-aside)));
         const age=elapsed-b.opened;
         const bump=state.quiet?0:Math.sin(clamp(age/.69)*Math.PI);
         b.lid.position.y=b.h*.836+bump*.51;b.lid.rotation.z=bump*.29;
@@ -512,9 +514,13 @@ export function createStage(root,fromDudu,ready,tapped) {
     // Returns the bauble's colour, or null while the tree is in pieces.
     focus(slot){
       if(flight!==null||focus)return null;
-      const {pos,color}=slots[slot],from=state.yaw;
+      const {pos,size,color}=slots[slot],from=state.yaw;
       const turn=T.MathUtils.euclideanModulo(-Math.atan2(pos.x,pos.z)-from+Math.PI,TAU)-Math.PI;
-      focus={slot,from,turn,k:0,open:true};
+      // Facing the visitor puts a low bauble behind the presents. Compare heights
+      // on screen, where the camera's tilt raises whatever is further back.
+      const front=renderer?fir.tree.position.z+Math.hypot(pos.x,pos.z):0,low=pos.y-.1*front-1.3*size;
+      const blocked=boxes.filter(({x,z,w,h})=>Math.abs(x)<.65*w+1.3*size&&low<h+.28*w-.1*z);
+      focus={slot,from,turn,blocked,k:0,open:true};
       state.velocity=0;state.grab=null;
       root.classList.add('close-up');
       decorate();rescale();refresh();
