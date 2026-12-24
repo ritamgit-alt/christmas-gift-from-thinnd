@@ -5,10 +5,12 @@ import {slots,palette,baseCount,tag} from './ornaments';
 import {duration} from './explosion';
 import {paintNight} from './night';
 import {finish,spread} from './prepare';
+import {createSleigh} from './sleigh';
 
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
 const ease=t=>1-(1-clamp(t))**3;
 const glide=t=>t<.5?4*t**3:1-4*(1-t)**3;
+const mix=T.MathUtils.lerp;
 const TAU=Math.PI*2;
 // Leave room for the largest kick (18px) on every moving layer.
 const pad=20;
@@ -51,7 +53,7 @@ export function* buildWorld(canvas){
     // Set the broad skirt far enough back to clear the five parcel bows.
     fir.tree.position.z=-.72;
     const boxes=yield* parcels(scene,fir);
-    return {renderer,scene,camera,fir,boxes};
+    return {renderer,scene,camera,fir,boxes,rim};
   }catch(e){
     renderer.dispose();
     throw e;
@@ -138,11 +140,12 @@ export function createStage(root,fromDudu,ready,tapped) {
     canvas.replaceWith(ready.canvas);canvas=ready.canvas;
   }
   const moon=root.querySelector('#moon');
+  const sleigh=createSleigh(root.querySelector('#glow'),root.querySelector('#sleigh'));
   const ctx=fx.getContext('2d'), target=root.querySelector('.star-btn');
   const buttons=Array.from(root.querySelectorAll('.present'));
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const state={yaw:0,velocity:0,quiet:motion.matches,lastDrag:-6,hit:-10,grab:null};
-  let renderer,scene,camera,fir,boxes=[],frame,elapsed=0,prior=0;
+  let renderer,scene,camera,fir,rim,boxes=[],frame,elapsed=0,prior=0;
   let view,viewKey,width,height,scale,ground,dpr,pixelSize=1,dirty=true;
   let paddedWidth,paddedHeight;
   const particles=[],flakes=Array.from({length:580},()=>({
@@ -233,7 +236,7 @@ export function createStage(root,fromDudu,ready,tapped) {
     try {
       const world=ready?ready.world:finish(buildWorld(canvas));
       if(!world)return fallback();
-      ({renderer,scene,camera,fir,boxes}=world);
+      ({renderer,scene,camera,fir,boxes,rim}=world);
       decorate();
     } catch (e) {
       console.warn('Using the still winter scene',e);
@@ -309,6 +312,7 @@ export function createStage(root,fromDudu,ready,tapped) {
     finish(paintSky(bg,view));
     fx.width=paddedWidth*dpr;fx.height=paddedHeight*dpr;
     ctx.setTransform(dpr,0,0,dpr,pad*dpr,pad*dpr);
+    sleigh.resize(view);
     rescale();aim();dirty=true;
     if(!state.grab)render(0);
   }
@@ -400,6 +404,11 @@ export function createStage(root,fromDudu,ready,tapped) {
     const dx=Math.cos(orbit)*Math.min(width*.317,scale*2.83);
     moon.style.transform='translate3d('+dx+'px,0,0)';
     moon.style.opacity=String(clamp((Math.abs(dx)/scale-.94)/.84));
+    if(sleigh.draw(dt)){
+      // The star answers as he passes behind it.
+      state.hit=elapsed;
+      burst(width*.5,ground-scale*6.61,46);
+    }
     if(renderer){
       const flare=state.quiet?0:Math.exp(-5*(elapsed-state.hit));
       fir.tree.rotation.y=state.yaw;
@@ -418,6 +427,10 @@ export function createStage(root,fromDudu,ready,tapped) {
       fir.star.scale.setScalar((.19+.81*intro)*(1+.022*Math.sin(2*t)+.32*flare));
       fir.uniforms.time.value=t;
       fir.uniforms.flash.value=flare*3;
+      // His light catches the edge of the branches and baubles on its way past.
+      const {x,y,power}=sleigh.light??{x:0,y:0,power:0};
+      rim.position.set(mix(6,x*1.3,power),mix(4,y-3,power),mix(-3,-1.6,power));
+      rim.intensity=1.6+2.9*power;
       fir.uniforms.litHeight.value=litHeight;
       fir.uniforms.litAge.value=state.quiet?10:elapsed-litAt;
       for(const b of boxes){
@@ -497,7 +510,7 @@ export function createStage(root,fromDudu,ready,tapped) {
   listen(canvas,'webglcontextlost',()=>{fallback();refresh()});
   listen(root,'pointerdown',down);listen(root,'pointermove',move);
   for(const name of ['pointerup','pointercancel','lostpointercapture'])listen(root,name,end);
-  listen(document,'visibilitychange',visibility);listen(motion,'change',visibility);
+  listen(document,'visibilitychange',visibility);listen(motion,'change',()=>{sleigh.stop();visibility()});
   const observer=new ResizeObserver(resize);observer.observe(root);
   resize();visibility();
   return {
@@ -545,10 +558,18 @@ export function createStage(root,fromDudu,ready,tapped) {
       root.classList.add('impact');
       refresh();
     },
+    // Returns true while Santa is in the sky.
     star(){
+      sleigh.load().catch(()=>{});
       state.hit=elapsed;
       burst(width*.5,ground-scale*6.61,88);
       if(state.quiet)target.animate([{background:"#fff0b69c"},{background:"transparent"}],{duration:280});
+      return sleigh.flying;
+    },
+    // Send Santa across the sky, towards the moon.
+    santa(){
+      return sleigh.launch(()=>view,state.quiet||Math.cos(state.yaw)>=0?1:-1,state.quiet)
+        .then(trip=>{refresh();return trip});
     },
     gift(j){
       if(boxes[j])boxes[j].opened=elapsed;
@@ -558,7 +579,7 @@ export function createStage(root,fromDudu,ready,tapped) {
     turn(sign){state.yaw+=sign*.32;state.lastDrag=elapsed;state.velocity=0;refresh()},
     reset(){state.yaw=state.velocity=0;state.lastDrag=elapsed;refresh()},
     destroy(){
-      glowAnimation?.cancel();
+      glowAnimation?.cancel();sleigh.destroy();
       cancelAnimationFrame(frame);observer.disconnect();listeners.forEach(f=>f());
       scene?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});renderer?.dispose();
     }

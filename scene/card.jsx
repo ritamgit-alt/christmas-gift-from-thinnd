@@ -136,11 +136,13 @@ function Card(){
     stage.current.show(tags,online?board.items:undefined);
   },[board]);
   function lightStar(){
-    stage.current.star();
+    // The star only rings while Santa is overhead.
+    if(stage.current.star()){box.current.star(1);return}
     box.current.star(++taps.current);
-    if(taps.current===3){
+    if(taps.current===3)setShower(n=>n+1);
+    if(taps.current===4){
       taps.current=0;
-      setShower(n=>n+1);
+      stage.current.santa().then(trip=>trip?box.current.santa(trip):setShower(n=>n+1));
     }
   }
   const open=i=>{
@@ -154,6 +156,8 @@ function Card(){
       {shower>0&&<div className="shower" key={shower}>
         <i/><i/><i/><i/><i/><i/><i/>
       </div>}
+      <canvas id="glow"/>
+      <canvas id="sleigh"/>
       <div id="fallback"/>
       <canvas id="fir"/>
       <canvas id="flakes"/>
@@ -167,7 +171,7 @@ function Card(){
         {music?<path d="M9 5v14M15 5v14" strokeWidth="3"/>:<><path d="M9 17V6L20 3v12M9 10l11-3"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/></>}
       </svg>
     </button>
-    <button className="star-btn" title="Tap three times for shooting stars" aria-label="Light up the star" aria-description="Tap three times for shooting stars" onClick={lightStar}/>
+    <button className="star-btn" title="Tap three times for shooting stars, then once more for a surprise" aria-label="Light up the star" aria-description="Tap three times for shooting stars, then once more for a surprise" onClick={lightStar}/>
     {giftSpecs.map((_,i)=><button key={i} className="present" aria-label={'Unwrap present '+(i+1)} onClick={()=>open(i)}/>)}
     {fromDudu?<Decorate stage={stage}/>:
       <Decorate stage={stage} hung={hung} loading={board.status==='loading'} left={online?board.left:undefined}

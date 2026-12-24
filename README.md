@@ -20,6 +20,7 @@ One link. One very important question. Kisses. A star to tap. Then a whole 3D Ch
 
 **December 2026: the tree is a group chat now.**
 
+- 🎅 **Santa flies over.** Tap the big star a fourth time and he crosses the sky with his reindeer, lighting it up as he goes. Sound on for this one.
 - 💌 **Shared messages.** Hang a bauble, write something on it, and everyone with a tree link can read it.
 - 🔍 **Bauble zoom.** Tap a tagged bauble and fly right up to it.
 - 📜 **Christmas messages list.** All of them in one place, newest first.
@@ -55,6 +56,7 @@ Swap `Mum` for any name. Heads up: the story isn't locked, so anyone with the ma
 | Drag it, or use the ← → keys | The tree turns. Press **R** to reset it |
 | Tap a present | A rustle, a chime and a random wish. You'll see all 12 before any repeat |
 | Tap the big star three times | A higher bell each time, then shooting stars. Make a wish |
+| Tap it once more | 🎅 **Santa.** Sleigh bells, a "Ho ho ho", and he fades into gold dust near the moon |
 | Drag a bauble onto a branch | It hangs there and the tree lights up. 12 colours. On phones, tap **Decorate** first. On `?to=` links you can write on it too |
 | Tap the music button | Jingle Bells, music box edition. Pausing it hushes the taps too |
 | Hit **Explode** 💥 | Branches and baubles everywhere. It puts itself back together in about 6 seconds. Iconic |
@@ -119,6 +121,8 @@ The tree has up to 5,760 needle sprays and starts with 118 baubles. It gets buil
 | `scene/parcels.js` | The five presents and their ribbons |
 | `scene/explosion.js` | The chaos |
 | `scene/night.js` | Sky, northern lights and snow |
+| `scene/sleigh.js` | Santa's flight and the light around him |
+| `scene/santa.html` | The 3D models of Santa and the reindeer |
 | `scene/wishes.js` | The 40 wishes that come with the tree |
 | `scene/music.js` | The music box, and the sounds for presents and the star |
 | `assets/sounds/` | Paper, notes and chimes for those taps, made with ElevenLabs |
