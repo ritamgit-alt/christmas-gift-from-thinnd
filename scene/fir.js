@@ -8,7 +8,8 @@ const tau=2*Math.PI, V=(x,y,z)=>new T.Vector3(x,y,z);
 const radial=(a,r,y)=>V(Math.sin(a)*r,y,Math.cos(a)*r);
 const col=s=>new T.Color(s);
 
-export function buildFir(scene,compact) {
+// Yields between steps so the invitation can build the tree across frames.
+export function* buildFir(scene,compact) {
   const tree=new T.Group();
   scene.add(tree);
   let seed=812;
@@ -33,11 +34,12 @@ export function buildFir(scene,compact) {
   }
   const solid=new T.Group(),spiral=new T.Group();
   tree.add(solid,spiral);
-  const sprays=foliage(tree,compact,solid);
+  const sprays=yield* foliage(tree,compact,solid);
   add(new T.CylinderGeometry(.065,.19,6.32,12),material(0x482636),V(0,3.16,0));
 
   const lamps=[];
   const decorations=ornaments(tree,gold);
+  yield;
 
   // The thin glass spiral catches the cold light separately from the bulbs.
   const cord=[],count=300,turns=4.64;
@@ -49,6 +51,7 @@ export function buildFir(scene,compact) {
   for(const [size,opacity,ink] of [[.066,.071,0x258cf9],[.036,.18,0x3389ee],[.018,.54,0x469def],[.008,.55,0x93d1ff]]){
     const material=new T.MeshBasicMaterial({color:ink,opacity,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
     spiral.add(new T.Mesh(new T.TubeGeometry(path,350,size,6,false),material));
+    yield;
   }
   for(let j=0;j<(compact?680:790);j++){
     const y=.40+rand()*5.58;
@@ -117,6 +120,7 @@ export function buildFir(scene,compact) {
     }`
   });
   tree.add(new T.Points(pointGeo,lightMaterial));
+  yield;
   const star=new T.Group();
   star.position.y=6.62;
   scene.add(star);
@@ -148,6 +152,7 @@ export function buildFir(scene,compact) {
     solid.add(new T.Mesh(mergeGeometries(parts),mat));
     for(const p of parts)p.dispose();
   }
+  yield;
   const burst=explosion(sprays,decorations,uniforms,solid,spiral);
   return {tree,star,uniforms,gold,berry,material,decorations,burst};
 }
