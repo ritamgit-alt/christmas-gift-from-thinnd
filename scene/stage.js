@@ -145,7 +145,7 @@ export function createStage(root,fromDudu,ready,tapped) {
   const buttons=Array.from(root.querySelectorAll('.present'));
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const state={yaw:0,velocity:0,quiet:motion.matches,lastDrag:-6,hit:-10,grab:null};
-  let renderer,scene,camera,fir,rim,boxes=[],frame,elapsed=0,prior=0;
+  let world,renderer,scene,camera,fir,rim,boxes=[],frame,elapsed=0,prior=0;
   let view,viewKey,width,height,scale,ground,dpr,pixelSize=1,dirty=true;
   let paddedWidth,paddedHeight;
   const particles=[],flakes=Array.from({length:580},()=>({
@@ -165,11 +165,14 @@ export function createStage(root,fromDudu,ready,tapped) {
       if(Number.isInteger(i)&&slots[i]&&Number.isInteger(c)&&palette[c])placed.set(i,c);
     }
   }catch{}
-  const point=new T.Vector3();
+  const point=new T.Vector3(),upright=new T.Vector3(0,1,0);
   let focus=null;
-  // Screen position of a bauble at rest, or null round the back of the tree.
-  function locate(slot){
-    point.copy(slots[slot].pos);
+  // Screen position of a bauble at rest, or of its white tag. Null round the back of the tree.
+  function locate(slot,onTag){
+    const {pos,size}=slots[slot];
+    point.set(0,0,0);
+    if(onTag)point.copy(tag).multiplyScalar(size).applyAxisAngle(upright,renderer?Math.atan2(pos.x,pos.z):0);
+    point.add(pos);
     if(renderer)point.applyMatrix4(fir.tree.matrixWorld);
     if(point.z<(renderer?fir.tree.position.z:0)-.01)return null;
     return {
@@ -179,13 +182,16 @@ export function createStage(root,fromDudu,ready,tapped) {
   }
   function baubleAt(x,y){
     let found=null,nearest=Infinity;
-    for(const slot of slots.keys()){
-      if(slot>=baseCount&&!placed.has(slot))continue;
-      const at=locate(slot);
-      if(!at)continue;
+    function consider(slot,onTag,least,radii){
+      const at=locate(slot,onTag);
+      if(!at)return;
       const distance=Math.hypot(at.sx-x,at.sy-y);
-      if(distance<Math.max(17,slots[slot].size*scale*1.2)&&distance<nearest){nearest=distance;found=slot}
+      if(distance<Math.max(least,slots[slot].size*scale*radii)&&distance<nearest){nearest=distance;found=slot}
     }
+    // Tags hang in front, often over the next bauble down.
+    for(const slot of noted)consider(slot,true,10,.75);
+    if(found!==null)return found;
+    for(const slot of slots.keys())if(slot<baseCount||placed.has(slot))consider(slot,false,17,1.2);
     return found;
   }
   function decorate(){
@@ -228,15 +234,33 @@ export function createStage(root,fromDudu,ready,tapped) {
     return slot;
   }
   function fallback(){
-    root.classList.remove('impact');
     root.classList.add('still');
     canvas.style.display='none';
     renderer=null;
+    if(flight!==null){
+      fir.burst.update(duration,state.yaw);
+      land();
+    }
     root.querySelector(".turn").textContent="Tap the star";
+  }
+  // Phones take the 3D context away in the background and hand it back later.
+  function recover(){
+    if(!world)return;
+    renderer=world.renderer;
+    root.classList.remove('still');
+    root.querySelector(".turn").textContent="Drag to turn";
+    rescale();refresh();
+  }
+  function land(){
+    flight=null;
+    root.classList.remove('impact');
+    scatterButton.disabled=false;
+    rescale();
+    if(stale)decorate();
   }
   function init(){
     try {
-      const world=ready?ready.world:finish(buildWorld(canvas));
+      world=ready?ready.world:finish(buildWorld(canvas));
       if(!world)return fallback();
       ({renderer,scene,camera,fir,boxes,rim}=world);
       decorate();
@@ -459,13 +483,7 @@ export function createStage(root,fromDudu,ready,tapped) {
       }
       if(flight!==null){
         fir.burst.update(flight,state.yaw);
-        if(flight>=duration){
-          flight=null;
-          root.classList.remove('impact');
-          scatterButton.disabled=false;
-          rescale();
-          if(stale)decorate();
-        }
+        if(flight>=duration)land();
       }
       renderer.render(scene,camera);
     }
@@ -490,7 +508,14 @@ export function createStage(root,fromDudu,ready,tapped) {
     cancelAnimationFrame(frame);prior=0;state.quiet=motion.matches;
     if(!document.hidden){dirty=true;frame=requestAnimationFrame(draw)}
   }
+  // A finger's click comes after its pointerup, and would land on the note it just opened.
+  let spent=false;
+  function lifted(e){
+    if(spent)e.preventDefault();
+    spent=false;
+  }
   function down(e){
+    spent=false;
     if(flight!==null||focus||e.button!==0||state.grab||e.target.closest('button,dialog,aside,nav,form,footer'))return;
     state.grab={x:e.clientX,ox:e.clientX,y:e.clientY,id:e.pointerId,time:e.timeStamp,moved:false};
     state.velocity=0;root.setPointerCapture(e.pointerId);
@@ -508,7 +533,8 @@ export function createStage(root,fromDudu,ready,tapped) {
     if(!g||g.id!==e.pointerId)return;
     if(!g.moved&&e.type==='pointerup'){
       const slot=tapped?baubleAt(e.clientX,e.clientY):null;
-      if(slot===null||!tapped(slot))burst(e.clientX,e.clientY);
+      spent=slot!==null&&tapped(slot);
+      if(!spent)burst(e.clientX,e.clientY);
     }
     if(e.timeStamp-g.time>100)state.velocity=0;
     state.grab=null;state.lastDrag=elapsed;
@@ -517,8 +543,10 @@ export function createStage(root,fromDudu,ready,tapped) {
   function listen(el,name,fn){el.addEventListener(name,fn);listeners.push(()=>el.removeEventListener(name,fn))}
   init();
   listen(canvas,'webglcontextlost',()=>{fallback();refresh()});
+  listen(canvas,'webglcontextrestored',recover);
   listen(root,'pointerdown',down);listen(root,'pointermove',move);
   for(const name of ['pointerup','pointercancel','lostpointercapture'])listen(root,name,end);
+  listen(root,'touchend',lifted);
   listen(document,'visibilitychange',visibility);listen(motion,'change',()=>{sleigh.stop();visibility()});
   const observer=new ResizeObserver(resize);observer.observe(root);
   resize();visibility();

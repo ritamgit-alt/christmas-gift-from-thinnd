@@ -22,6 +22,14 @@ Tapping a bauble with a message, or hanging one, turns it to face the visitor an
 
 A plain white card marks each bauble that carries a message. So that a new tree doesn't look bare, `scene/wishes.js` hangs 40 wishes on the original baubles, spread out where neither a neighbour nor a present hides the tag. They are part of the page, are never sent to the service, say that they came with the card and stay out of the messages list. Each real message retires one. `tag` in `scene/ornaments.js` holds its measurements in bauble radii, for both the 3D tree and the still version.
 
+## Fingers and small screens
+
+A finger's click arrives after its `pointerup`. By then the note it opened is already under the finger, so the stage cancels that click. Otherwise the same tap closes the note again, or opens the keyboard. A white tag counts as its own target ahead of the bauble behind it, because it hangs over the next one down.
+
+The side panels need a screen that is at least 930 by 610 pixels and clearly wider than it is tall. Anything else, including a large tablet held upright, gets the buttons along the bottom. Two fingers can pinch anywhere, so nobody gets stuck zoomed in.
+
+A touch keyboard covers the page without resizing it, so the note moves up by whatever the keyboard hides. Phones can also take the 3D context away while the page is in the background. The still picture fills in, and the 3D tree returns as soon as the context does.
+
 ## The climbing light
 
 The blue spiral starts dark. Once the tree is there, a spark comes out from under the branches and winds up to the star in 4.6 seconds, lighting the glass thread behind it. The fairy lights beside it wake as it passes, and frost shakes loose. The star flares when it arrives, a couple of seconds before the hint that says to start there. A softer glint makes the same trip every 11 seconds. After an explosion the thread goes dark and lights up again.

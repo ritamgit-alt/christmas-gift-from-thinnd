@@ -14,6 +14,24 @@ export function Note({text,color,wish,write,close,remove}){
     else el.focus({preventScroll:true});
     return ()=>el.close();
   },[]);
+  // A touch keyboard covers the page without resizing it. Keep the whole note above it.
+  useEffect(()=>{
+    const view=window.visualViewport,el=ref.current;
+    if(!write||!view)return;
+    const lift=()=>{
+      el.style.marginTop='';
+      if(view.scale>1.05)return;
+      const {top,bottom}=el.getBoundingClientRect();
+      const under=bottom+8-view.offsetTop-view.height,room=top-8-view.offsetTop;
+      if(under>0&&room>0)el.style.marginTop=-Math.min(under,room)+'px';
+    };
+    for(const name of ['resize','scroll'])view.addEventListener(name,lift);
+    return ()=>{
+      for(const name of ['resize','scroll'])view.removeEventListener(name,lift);
+      // Safari can leave the page pushed up once its keyboard has gone.
+      scrollTo(0,0);
+    };
+  },[]);
   const done=()=>close(write?field.current.value.trim():text);
   return <dialog className="note" ref={ref} tabIndex={-1} aria-label="Bauble message" style={{'--ink':palette[color]}}
     onCancel={e=>{e.preventDefault();done()}} onClick={e=>{
@@ -37,7 +55,7 @@ export function Note({text,color,wish,write,close,remove}){
   </dialog>
 }
 
-const large=matchMedia('(min-width:930px) and (min-height:610px)');
+const large=matchMedia('(min-width:930px) and (min-height:610px) and (min-aspect-ratio:5/4)');
 export function Messages({board,read}){
   const [open,setOpen]=useState(large.matches),panel=useRef();
   const list=board.items.filter(i=>i.text).reverse();

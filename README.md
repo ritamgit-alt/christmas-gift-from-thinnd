@@ -20,6 +20,7 @@ One link. One very important question. Kisses. A star to tap. Then a whole 3D Ch
 
 **December 2026: the tree is a group chat now.**
 
+- 📱 **Phones and iPads got a proper tune-up.** Tap a white tag with your finger and it actually opens now. The keyboard stays out of the way of the card, and the tree comes back if you leave the page and return.
 - 💙 **The blue light climbs the tree.** It starts at the snow, winds up to the star and sets the whole tree sparkling. It does it again after an Explode.
 - 🤫 **The tree drops hints.** A few seconds in, it whispers that it's hiding something. No spoilers on the page, but there are some below.
 - 🎅 **Santa flies over.** Tap the big star a fourth time and he crosses the sky with his reindeer, lighting it up as he goes. Sound on for this one.
@@ -77,7 +78,7 @@ Swap `Mum` for any name. Heads up: the story isn't locked, so anyone with the ma
 2. Drag a bauble onto the tree. You'll zoom in and get a card to write on.
 3. Hit **Done**. It gets a little white tag, and other people see it within about a minute.
 
-To read what everyone else wrote, tap a tagged bauble or open **Christmas messages**. Tags that were there from the start hold a wish from the card itself. On phones, that's the speech bubble at the bottom.
+To read what everyone else wrote, tap a tagged bauble or open **Christmas messages**. Tags that were there from the start hold a wish from the card itself. On phones and upright tablets, that's the speech bubble at the bottom.
 
 **House rules**
 
