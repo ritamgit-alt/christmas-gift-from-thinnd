@@ -1,6 +1,6 @@
 // The original site’s opt-in music box, plus sounds for tapping the star and presents.
 export function musicBox(onChange) {
-  const audio = { ctx: null, master: null, taps: null, bells: null, on: false, paused: false, step: 0, nextT: 0, timer: null };
+  const audio = { ctx: null, master: null, taps: null, bells: null, sky: null, on: false, paused: false, step: 0, nextT: 0, timer: null };
   const STEP = 0.22; // seconds per eighth note
   const midiFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -94,7 +94,10 @@ export function musicBox(onChange) {
         audio.nextT = audio.ctx.currentTime + 0.1;
         audio.timer = setInterval(scheduleLoop, 90);
       }
-    } else audio.ctx.suspend();
+    } else {
+      audio.sky?.disconnect();
+      audio.ctx.suspend();
+    }
     onChange(audio.on);
   }
 
@@ -102,13 +105,17 @@ export function musicBox(onChange) {
   // first tap. The music box's own voice stands in for a note that didn't load.
   const clips = {};
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  for (const name of Offline ? ["paper", "tine", "bell", "shimmer", "cascade"] : []) {
+  const fetched = new Set();
+  const load = (...names) => names.forEach((name) => {
+    if (!Offline || fetched.has(name)) return;
+    fetched.add(name);
     fetch(`assets/sounds/${name}.mp3`)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
       .then((bytes) => new Offline(1, 1, 44100).decodeAudioData(bytes))
       .then((clip) => { clips[name] = clip; })
       .catch(() => {});
-  }
+  });
+  load("paper", "tine", "bell", "shimmer", "cascade");
 
   // Pausing the music asks for quiet, so the taps go quiet with it.
   function ready() {
@@ -117,14 +124,14 @@ export function musicBox(onChange) {
     return audio.ctx.currentTime + 0.01;
   }
 
-  function play(name, when, vol, out = audio.taps, rate = 1) {
+  function play(name, when, vol, out = audio.taps, rate = 1, from = 0, length) {
     if (!clips[name]) return;
     const source = audio.ctx.createBufferSource(), g = audio.ctx.createGain();
     source.buffer = clips[name];
     source.playbackRate.value = rate;
     g.gain.value = vol;
     source.connect(g).connect(out);
-    source.start(when);
+    source.start(when, from, length);
   }
 
   // Retune a recorded note from the pitch it was made at.
@@ -145,9 +152,10 @@ export function musicBox(onChange) {
   }
 
   // The same bright chord, starting higher with each tap. The third tap sends a
-  // cascade of chimes down with the shooting stars.
-  const STAR = [[84, 88, 91, 96], [88, 91, 96, 100], [91, 96, 100, 103]];
+  // cascade of chimes down with the shooting stars. The fourth calls Santa.
+  const STAR = [[84, 88, 91, 96], [88, 91, 96, 100], [91, 96, 100, 103], [96, 100, 103, 108]];
   function star(tap) {
+    load("jingle", "hohoho", "whoosh");
     const t = ready();
     if (!t) return;
     STAR[tap - 1].forEach((m, n) =>
@@ -156,13 +164,45 @@ export function musicBox(onChange) {
     else play("shimmer", t + 0.12, 0.42, audio.taps, tap === 2 ? 1.12 : 1);
   }
 
+  // Santa's trip: sleigh bells come closer, he calls out, and chimes scatter as
+  // he fades. The bells shake in time with the tune, on its beat if it is playing.
+  const SHAKES = [1, 0.42, 0.72, 0.42, 0.95, 0.6, 0.72, 0.5];
+  function santa({ side, time, still }) {
+    let t = ready();
+    if (!t) return;
+    const ctx = audio.ctx, end = t + time;
+    const sky = audio.sky = ctx.createGain(), far = ctx.createBiquadFilter();
+    const pan = ctx.createStereoPanner?.();
+    if (pan) {
+      sky.connect(pan).connect(audio.taps);
+      pan.pan.setValueAtTime(still ? 0 : -0.75 * side, t);
+      pan.pan.linearRampToValueAtTime(still ? 0 : 0.65 * side, end);
+    } else sky.connect(audio.taps);
+    far.type = "lowpass";
+    far.frequency.setValueAtTime(3200, t);
+    far.frequency.exponentialRampToValueAtTime(14000, t + time * 0.5);
+    far.frequency.exponentialRampToValueAtTime(2600, end);
+    far.connect(sky);
+    play("whoosh", t + time * 0.5 - 2.2, 0.32, sky);
+    play("hohoho", t + time * 0.4, 2.1, sky);
+    play("cascade", t + time * 0.84, 0.5);
+    // The tune steps back while he speaks.
+    audio.master.gain.setTargetAtTime(0.15, t + time * 0.38, 0.3);
+    audio.master.gain.setTargetAtTime(0.38, t + time * 0.4 + 4.2, 0.5);
+    if (audio.on) t = audio.nextT + Math.ceil((t - audio.nextT) / STEP) * STEP;
+    for (let i = 0; t < end; i++, t += STEP) {
+      const near = Math.sin(Math.PI * Math.min(1, 0.1 + 0.9 * (1 - (end - t) / time)));
+      play("jingle", t, 0.68 * SHAKES[i % 8] * near ** 1.3, far, 0.97 + 0.02 * (i % 4), (i * 2 % 3) * 0.5, 0.45);
+    }
+  }
+
   const visible = () => {
     if (!audio.ctx || audio.paused) return;
     if (document.hidden) audio.ctx.suspend();
     else audio.ctx.resume().catch(() => {});
   };
   document.addEventListener("visibilitychange", visible);
-  return {toggleAudio, gift, star, destroy() {
+  return {toggleAudio, gift, star, santa, destroy() {
     document.removeEventListener("visibilitychange", visible);
     clearInterval(audio.timer);
     audio.ctx?.close();
