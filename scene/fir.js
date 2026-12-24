@@ -1,6 +1,7 @@
 import {ornaments,rad} from './ornaments';
 import {explosion} from './explosion';
 import {foliage} from './foliage';
+import {garland} from './garland';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -41,18 +42,6 @@ export function* buildFir(scene,compact) {
   const decorations=ornaments(tree,gold);
   yield;
 
-  // The thin glass spiral catches the cold light separately from the bulbs.
-  const cord=[],count=300,turns=4.64;
-  for(let i=0;i<=count;i++){
-    const t=i/count,a=t*tau*turns-1.79,y=.43+t*5.74;
-    cord.push(radial(a,rad(y)+.14,y));
-  }
-  const path=new T.CatmullRomCurve3(cord);
-  for(const [size,opacity,ink] of [[.066,.071,0x258cf9],[.036,.18,0x3389ee],[.018,.54,0x469def],[.008,.55,0x93d1ff]]){
-    const material=new T.MeshBasicMaterial({color:ink,opacity,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
-    spiral.add(new T.Mesh(new T.TubeGeometry(path,350,size,6,false),material));
-    yield;
-  }
   for(let j=0;j<(compact?680:790);j++){
     const y=.40+rand()*5.58;
     const distance=rad(y)*(.78+rand()*.27)+(j%4===0?.12+rand()*.34:0);
@@ -73,7 +62,7 @@ export function* buildFir(scene,compact) {
     const a=rand()*tau,r=3.6+rand()*9.8;
     return [Math.sin(a)*r,(rand()-.5)*7.2,Math.cos(a)*r];
   }),3));
-  const uniforms={litAge:{value:10},litHeight:{value:0},spread:{value:0},px:{value:90},time:{value:0},flash:{value:0}};
+  const uniforms={litAge:{value:10},litHeight:{value:0},spread:{value:0},px:{value:90},time:{value:0},flash:{value:0},tip:{value:new T.Vector4()}};
   // Use additive RGB and source-over coverage. Empty parts of a point sprite
   // must leave the transparent canvas clear over the painted sky.
   const luminous={
@@ -81,16 +70,19 @@ export function* buildFir(scene,compact) {
     blendSrc:T.OneFactor,blendDst:T.OneFactor,
     blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor
   };
+  const wind=yield* garland(spiral,uniforms.px,uniforms.tip,luminous);
   const lightMaterial=new T.ShaderMaterial({
     uniforms,...luminous,
     vertexShader:`attribute vec2 glow;attribute float orbit;
-    attribute vec3 drift;uniform float px,time,flash,spread,litHeight,litAge;varying float bright,flare,warmth;
+    attribute vec3 drift;uniform float px,time,flash,spread,litHeight,litAge;uniform vec4 tip;varying float bright,flare,warmth;
     void main(){
       bright=(.68+.32*sin(glow.y+time*2.15))*(1.-orbit*.15);
       flare=pow(max(0.,sin(glow.y*6.+time*1.3)),28.)+flash;
       // A wave of light runs from the new bauble in both directions.
       float wave=1.-smoothstep(0.,1.45,abs(abs(position.y-litHeight)-litAge*7.5));
       warmth=.75*wave+.25*(1.-smoothstep(0.,1.,litAge));
+      // Bulbs wake as the light on the spiral passes them.
+      flare+=tip.w*1.5*(1.-smoothstep(.15,.95,distance(position,tip.xyz)));
       flare+=warmth*1.08;
       bright+=warmth*.41;
       gl_PointSize=px*glow.x*(.43+.23*flare);
@@ -154,5 +146,5 @@ export function* buildFir(scene,compact) {
   }
   yield;
   const burst=explosion(sprays,decorations,uniforms,solid,spiral);
-  return {tree,star,uniforms,gold,berry,material,decorations,burst};
+  return {tree,star,uniforms,gold,berry,material,decorations,burst,wind};
 }
