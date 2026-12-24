@@ -9,6 +9,7 @@ const ease=t=>1-(1-clamp(t))**3;
 const TAU=Math.PI*2;
 export function createStage(root,fromDudu,onNote) {
   const bg=root.querySelector('#village'),canvas=root.querySelector('#fir'),fx=root.querySelector('#flakes');
+  const moon=root.querySelector('#moon');
   const ctx=fx.getContext('2d'), target=root.querySelector('.star-btn');
   const buttons=Array.from(root.querySelectorAll('.present'));
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -94,6 +95,7 @@ export function createStage(root,fromDudu,onNote) {
     ground=safeTop+h*(portrait?.56:.55)+scale*3.35;
     const px=x=>x+'px';
     root.style.setProperty('--floor',px(ground));
+    root.style.setProperty('--moon-height',px(Math.max(safeTop+h*.186,ground-7.15*scale)));
     root.style.setProperty('--s',px(scale));
     root.style.setProperty('--cap',px(ground-6.61*scale));
     target.style.width=target.style.height=px(Math.max(44,scale*1.1));
@@ -176,6 +178,12 @@ export function createStage(root,fromDudu,onNote) {
       state.velocity*=Math.exp(-dt*3.5);
       if(elapsed-state.lastDrag>4)state.yaw+=.082*dt;
     }
+    // Parallax follows the tree's rotation. Keep the moon out of the
+    // greeting and star even when the frame is very narrow.
+    const orbit=state.quiet?0:state.yaw;
+    const dx=Math.cos(orbit)*Math.min(width*.317,scale*2.83);
+    moon.style.transform='translate3d('+dx+'px,0,0)';
+    moon.style.opacity=String(clamp((Math.abs(dx)/scale-.94)/.84));
     if(renderer){
       const flare=state.quiet?0:Math.exp(-5*(elapsed-state.hit));
       fir.tree.rotation.y=state.yaw;

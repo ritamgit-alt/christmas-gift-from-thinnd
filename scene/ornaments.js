@@ -13,14 +13,14 @@ function buildSlots(){
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   // Scatter them in little families with a denser band in the upper half.
   // Place by height and azimuth so a line of baubles never traces a tier.
-  for(let tries=0;slots.length<124&&tries<6000;tries++){
+  for(let tries=0;slots.length<118&&tries<6000;tries++){
     const a=rand()*tau;
     const h=.98+rand()*4.65;
-    const r=rad(h)+.07+rand()*.106;
+    const r=rad(h)+.022+rand()*.084;
     const pos=new T.Vector3(r*Math.sin(a),h,r*Math.cos(a));
     const size=.163+rand()*.03;
     if(slots.some(o=>o.pos.distanceToSquared(pos)<(size+o.size+.007)**2))continue;
-    const options=h>3.74?[0,0,0,0,1,3,4,0,10,6,9,11,0,8]:[0,0,0,1,1,2,3,4,4,6,6,7,9,10,11,5];
+    const options=h>3.74?[0,0,0,0,1,3,4,0,0,6,9,3,0,8]:[0,0,0,1,1,2,3,4,4,6,0,7,9,10,8,5];
     const color=options[Math.floor(rand()*options.length)];
     slots.push({pos,size,color,phase:rand()*tau});
   }
@@ -43,10 +43,10 @@ export function ornaments(tree,gold){
       vec3 n=normalize(N);
       float rim=pow(1.-clamp(n.z,0.,1.),3.);
       float l=max(0.,dot(n,normalize(vec3(-.6,.65,.68))));
-      vec3 color=C*(.35+.53*l+.28*max(0.,-n.y-.24));
-      color+=vec3(.39,.58,.82)*rim*.46;
-      color+=vec3(.95,.97,1.)*(glint(n,vec3(-.32,.53,.81),95.)*.80+
-             glint(n,vec3(.51,.38,.76),72.)*.61+glint(n,vec3(.12,.7,.7),108.)*.46);
+      vec3 color=C*(.31+.46*l+.24*max(0.,-n.y-.24));
+      color+=vec3(.39,.58,.82)*rim*.32;
+      color+=vec3(.95,.97,1.)*(glint(n,vec3(-.32,.53,.81),95.)*.67+
+             glint(n,vec3(.51,.38,.76),72.)*.49+glint(n,vec3(.12,.7,.7),108.)*.34);
       color+=vec3(.74,.87,1.)*glint(n,vec3(-.66,-.55,.5),36.)*.21;
       gl_FragColor=vec4(color,1.);
       #include <colorspace_fragment>
@@ -54,9 +54,9 @@ export function ornaments(tree,gold){
   });
   const balls=new T.InstancedMesh(new T.SphereGeometry(1,22,16),glass,slots.length);
   const caps=new T.InstancedMesh(new T.CylinderGeometry(.235,.285,.37,10),gold,slots.length);
-  const tags=new T.InstancedMesh(new T.BoxGeometry(.68,.94,.045),new T.MeshBasicMaterial({color:0xfff9ea}),slots.length);
+  const tags=new T.InstancedMesh(new T.BoxGeometry(.73,1.05,.045),new T.MeshBasicMaterial({color:0xf3f6fa}),slots.length);
   for(const part of [balls,caps,tags]){part.frustumCulled=false;tree.add(part)}
-  const m=new T.Matrix4(),v=new T.Vector3(),tilt=new T.Matrix4();
+  const m=new T.Matrix4(),v=new T.Vector3(),tilt=new T.Matrix4(),vScale=new T.Vector3();
   let noted=new Map();
   function position(amount){
     let marked=0;
@@ -71,10 +71,10 @@ export function ornaments(tree,gold){
       caps.setMatrixAt(i,m);
       if(noted.has(i)||swingTags.has(i)){
         m.makeRotationY(Math.atan2(pos.x,pos.z)).multiply(tilt.makeRotationZ(.36*Math.sin(phase)));
-        m.multiplyScalar(size);m.elements[15]=1;
+        m.scale(vScale.setScalar(size));
         v.x+=Math.sin(Math.atan2(pos.x,pos.z))*size*.84;
         v.z+=Math.cos(Math.atan2(pos.x,pos.z))*size*.84;
-        v.y-=size*.99;
+        v.y-=size*1.14;
         tags.setMatrixAt(marked++,m.setPosition(v));
       }
     }

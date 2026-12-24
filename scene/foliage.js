@@ -70,7 +70,7 @@ export function foliage(tree,small){
       const a=angle+(i+vary(.45))*tau/count;
       const outward=new T.Vector3(Math.sin(a),0,Math.cos(a));
       const tangent=new T.Vector3(Math.cos(a),0,-Math.sin(a));
-      const span=radius(t)*(.90+rand()*.13);
+      const span=radius(t)*(.911+rand()*.134);
       const h=.55+5.73*t+vary(.31)*(1-.57*t);
       const droop=.67-.46*t+vary(.25),bend=vary(.38)*(1-.6*t);
       const pitch=vary(.24);
@@ -101,7 +101,7 @@ export function foliage(tree,small){
           }
         }
       }
-      const tip=branch(1).addScaledVector(outward,.095);
+      const tip=branch(1).addScaledVector(outward,.106+.08*(1-t));
       twig(branch(.77),tip,.4-.19*t,.79);
       const shoot=tip.clone().addScaledVector(tangent,vary(.22));
       shoot.y+=.13+rand()*.12;

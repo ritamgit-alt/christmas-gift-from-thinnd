@@ -43,20 +43,20 @@ export function buildFir(scene,compact) {
     cord.push(radial(a,rad(y)+.14,y));
   }
   const path=new T.CatmullRomCurve3(cord);
-  for(const [size,opacity,ink] of [[.066,.071,0x258cf9],[.036,.18,0x3389ee],[.018,.68,0x56b6ff],[.007,.85,0xbbedff]]){
+  for(const [size,opacity,ink] of [[.066,.071,0x258cf9],[.036,.18,0x3389ee],[.018,.54,0x469def],[.008,.55,0x93d1ff]]){
     const material=new T.MeshBasicMaterial({color:ink,opacity,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
     tree.add(new T.Mesh(new T.TubeGeometry(path,350,size,6,false),material));
   }
   for(let j=0;j<(compact?680:790);j++){
-    const y=.40+rand()*5.86;
+    const y=.40+rand()*5.58;
     const distance=rad(y)*(.78+rand()*.27)+(j%4===0?.12+rand()*.34:0);
     lamps.push([radial(rand()*tau,distance,y),.42+rand()*.72,rand()*tau]);
   }
   // A separate halo of drifting motes catches light beyond the tips.
   const orbitStart=lamps.length;
-  for(let i=0;i<196;i++){
-    const y=.39+rand()*5.96;
-    const r=rad(y)+.12+Math.pow(rand(),1.42)*.88;
+  for(let i=0;i<236;i++){
+    const y=.39+rand()*5.72;
+    const r=rad(y)+.12+Math.pow(rand(),1.42)*1.04;
     lamps.push([radial(rand()*tau,r,y),.34+rand()*.75,rand()*tau]);
   }
   const pointGeo=new T.BufferGeometry();

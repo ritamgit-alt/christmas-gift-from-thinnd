@@ -15,7 +15,7 @@ export function paintNight(canvas,w,h,dpr,ground,scale){
     c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,tau);c.fill();
   }
   const sky=gradient(c.createLinearGradient(0,0,0,h),[
-    [0,'#030616'],[.23,'#0a1429'],[.43,'#11223b'],[.63,'#090e1e'],[1,'#030718']]);
+    [0,'#030616'],[.23,'#0a1429'],[.43,'#0b172c'],[.63,'#090e1e'],[1,'#030718']]);
   c.fillStyle=sky;c.fillRect(0,0,w,h);
   c.save();
   c.globalCompositeOperation='lighter';
@@ -29,7 +29,7 @@ export function paintNight(canvas,w,h,dpr,ground,scale){
       const u=i/veil.width;
       const foot=(.28+.049*Math.sin(6*u-2)+.034*Math.cos(12*u+1)+.012*Math.sin(30*u)+.014*Math.cos(21*u)-layer*.066)*veil.height;
       const len=(.16+.1*random())*veil.height;
-      const power=(.125+.065*Math.sin(u*19)+.039*Math.cos(u*48)+.08*random())*(layer?.48:1);
+      const power=(.099+.065*Math.sin(u*19)+.039*Math.cos(u*48)+.08*random())*(layer?.48:1);
       const g=gradient(a.createLinearGradient(0,foot-len,0,foot+len*.28),[
         [0,'rgba('+ink+',0)'],[.55,'rgba('+ink+','+power*.47+')'],
         [.76,'rgba('+ink+','+power+')'],[1,'rgba('+ink+',0)']]);
@@ -42,15 +42,9 @@ export function paintNight(canvas,w,h,dpr,ground,scale){
     const x=random()*w,y=random()*h*.425,r=.23+random()**5*1.04;
     disk(x,y,r,'rgba(221,238,255,'+(.35+.6*random())+')');
   }
-  const x=w*.5-Math.min(.33*w,2.62*scale),y=Math.max(h*.192,ground-6.92*scale);
-  const moon=scale*.324;
-  const glow=gradient(c.createRadialGradient(x,y,0,x,y,moon*6.8),[
-    [0,'#f8fcffda'],[.17,'#eff4ff86'],[.44,'#d7eaff45'],[1,'#accaff00']]);
-  disk(x,y,moon*6.8,glow);
-  c.shadowBlur=moon*.34*dpr;c.shadowColor='#eef6ff';disk(x,y,moon,'#f2f7ff');c.shadowBlur=0;
   // Ridges and the line of pines on the far shore.
   for(let row=0;row<3;row++){
-    const base=h*(.357+row*.035),step=Math.max(5,scale*(.36-row*.068));
+    const base=h*(.357+row*.035),step=Math.max(5,scale*(.32-row*.056));
     c.beginPath();c.moveTo(-2,h);
     for(let i=-step;i<w+step;i+=step){
       const v=base+Math.sin(i/w*10+row)*h*.014+Math.sin(i/w*19+row*2)*h*.012;

@@ -60,6 +60,7 @@ function Card(){
   };
   return <main ref={root} tabIndex={-1} aria-labelledby="greeting">
     <canvas id="village" aria-hidden="true"/>
+    <div id="moon" aria-hidden="true"/>
     <div id="fallback" aria-hidden="true"/>
     <canvas id="fir" aria-hidden="true"/>
     <canvas id="flakes" aria-hidden="true"/>
