@@ -10,8 +10,8 @@ main.still{cursor:default}
 canvas,#fallback,header,footer{position:absolute;pointer-events:none}
 .scenery{position:absolute;inset:0;pointer-events:none}
 #moon{position:absolute;pointer-events:none;left:calc(50% + var(--moon-side));top:var(--moon-height);width:calc(4.5 * var(--s));aspect-ratio:1;translate:-50% -50%;background:radial-gradient(closest-side,#f3f6ff 0 13%,#fffffff2 14%,#eff3ff84 16%,#c9d4eb4d 40%,#bac9e400 100%)}
-#moon::after{content:'';position:absolute;inset:-18%;background:radial-gradient(closest-side,#0000 0 11%,#eff3ff5c 12%,#c9d4eb2e 38%,#bac9e400 100%);opacity:0;animation:heartbeat 1.9s linear infinite}
-@keyframes heartbeat{0%,48%,100%{opacity:0;scale:.86}7%{opacity:1;scale:1}19%{opacity:.18;scale:.9}26%{opacity:.62;scale:.95}}
+#moon::after{content:'';position:absolute;inset:-18%;background:radial-gradient(closest-side,#0000 0 11%,#eff3ff5c 12%,#c9d4eb2e 38%,#bac9e400 100%);opacity:0;animation:breathe 5.2s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:0;scale:.86}42%{opacity:.9;scale:1}}
 @media(prefers-reduced-motion:reduce){#moon::after{animation:none}}
 /* The painted sky and its moon only stand in where the 3D one can't be drawn. */
 main:not(.flat) :is(#village,#moon),.flat #horizon{display:none}

@@ -116,11 +116,11 @@ function* newHorizon(canvas,patient){
 function moonrise({width,h,safeTop,scale,ground}){
   return {x:Math.min(width*.317,scale*2.83),y:ground-3.35*scale-Math.max(safeTop+h*.186,ground-7.15*scale)};
 }
-// The light around the moon beats like a calm heart: lub-dub, then a rest.
-const beat=t=>{
-  const pulse=s=>s<0?0:s/.11*Math.exp(1-s/.11);
-  t%=1.9;
-  return pulse(t)+.62*pulse(t-.36);
+// The light around the moon breathes: in for a little over two seconds, and out
+// for three.
+const breath=t=>{
+  t=t%5.2/5.2;
+  return .5-.5*Math.cos(Math.PI*(t<.42?t/.42:(1-t)/.58));
 };
 const opening=view=>({pan:0,tilt:level,standing:level,moon:moonrise(view),glow:1});
 
@@ -383,7 +383,7 @@ export function createStage(root,fromDudu,ready,tapped) {
     // battery runs at 30 frames a second, which isn't slow.
     if(dt&&elapsed>1.5)sky.strain=Math.max(0,sky.strain+(dt>.04?1:-1));
     if(sky.strain>12){sky.strain=0;sky.fine=Math.max(.7,sky.fine*.75)}
-    horizon.draw({...view,pad},{pan,tilt,standing:standing(tilt),moon:moonAt,glow,beat:state.quiet?0:beat(elapsed)},state.quiet?1:Math.min(1,sky.fine/dpr));
+    horizon.draw({...view,pad},{pan,tilt,standing:standing(tilt),moon:moonAt,glow,breath:state.quiet?.4:breath(elapsed)},state.quiet?1:Math.min(1,sky.fine/dpr));
   }
   function aim(){
     const to=closeUp(view);
