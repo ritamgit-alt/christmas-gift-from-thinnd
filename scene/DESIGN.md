@@ -14,6 +14,6 @@ The five points of the gift star reappear at the top of the fir. A luminous full
 
 ## Keeping the frame light
 
-The evergreen uses a single vertex-colored mesh. The baubles share a sphere using [Three.js instancing](https://threejs.org/docs/pages/InstancedMesh.html). Grouping the cord, caps and foliage reduces work per frame. The [drawing buffer](https://threejs.org/manual/pages/responsive.html) has a pixel budget independent of CSS size and can step down further on slower devices.
+The evergreen uses 5,760 instances of one needle spray around a shaded core. Compact screens use 4,080 sprays with fewer needles. The 118 baubles have stable placement across screen sizes, so a link opens the same note on a phone or desktop. The baubles share a sphere using [Three.js instancing](https://threejs.org/docs/pages/InstancedMesh.html). Grouping the cord, caps and foliage reduces work per frame. The [drawing buffer](https://threejs.org/manual/pages/responsive.html) has a pixel budget independent of CSS size and can step down further on slower devices.
 
-Reduced motion pauses automatic rotation and falling snow. The arrow keys and drag still work. When WebGL 2 is unavailable the card uses a transparent render of this same tree. The music, star, gifts and personalized notes remain available.
+Reduced motion pauses automatic rotation and falling snow. The arrow keys and drag still work in 3D. A white tag can hold a note. Tap it to write one or open the saved message. When WebGL 2 is unavailable the card uses a transparent render of this same tree. The music, star, gifts and personalized notes remain available.

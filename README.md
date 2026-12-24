@@ -18,7 +18,7 @@ A Christmas card with a 3D fir, five wrapped wishes and a star that carries the 
 
 Drag the tree or use the arrow keys to turn it. Press **R** to reset its angle. Tap the star to send out sparks, tap a parcel to open its card, and use the music note for the music box. Press Escape to close an open card.
 
-Open **Decorate** on a phone, or use the colours on the right on desktop. Drag a colour onto a branch or tap it for automatic placement. Add up to ten notes. Select a note from **Christmas messages** to edit or remove it. **Explode** scatters the baubles and returns them to their branches.
+Open **Decorate** on a phone, or use the colours on the right on desktop. Tap a white tag to write directly on the tree. You can also drag a colour onto a branch or tap it for automatic placement. Add up to ten notes. Select a note from **Christmas messages** to edit or remove it. **Explode** scatters the baubles and returns them to their branches.
 
 Ordinary visits store notes in this browser, separately for the public and story trees. Copying a link puts a snapshot of the notes into its URL fragment. Anyone with that link can read them. Edits to a shared tree update the current URL and do not change another person's copy. There is no public message database.
 
@@ -31,7 +31,7 @@ The site is static. Serve the repository with `python3 -m http.server 8000`, the
 ## Edit the scene
 
 - `scene/card.jsx` contains the React card, gift notes and accessible controls.
-- `scene/fir.js` generates the evergreen, light spiral and faceted star.
+- `scene/fir.js` generates the light spiral, sparkles and faceted star. `scene/foliage.js` builds the evergreen.
 - `scene/ornaments.js` places the baubles. `scene/decorate.jsx` handles notes, sharing and decoration controls.
 - `scene/parcels.js` builds the five gifts and their ribbons.
 - `scene/stage.js` fits the view to the screen and handles motion, touch and keyboard controls.
