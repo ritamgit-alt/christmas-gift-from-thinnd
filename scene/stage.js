@@ -153,6 +153,8 @@ export function createStage(root,fromDudu,ready,tapped) {
   }));
   const scatterButton=root.querySelector('.scatter');
   let noted=[],flight=null,litAt=-10,litHeight=0,glowAnimation;
+  // The spiral lights up from the snow once the tree is there.
+  let windAt=fromDudu?1.3:.6;
   const keyName='fir-colours-v1-'+(fromDudu?'bubu':'public');
   let placed=new Map(),own=placed,taken=new Set(),shared=false,stale=false;
   try{
@@ -416,6 +418,12 @@ export function createStage(root,fromDudu,ready,tapped) {
       if(slowFrames>30 && pixelSize>1.1){
         slowFrames=0;pixelSize=Math.max(1,pixelSize*.8);
         renderer.setSize(canvas.clientWidth*pixelSize,canvas.clientHeight*pixelSize,false);
+      }
+      if(flight!==null)windAt=elapsed+.25;
+      if(fir.wind(state.quiet?null:elapsed-windAt)){
+        // The light has reached the star.
+        state.hit=elapsed;
+        if(!focus)burst(width*.5,ground-scale*6.61,60);
       }
       const flare=state.quiet?0:Math.exp(-5*(elapsed-state.hit));
       fir.tree.rotation.y=state.yaw;
