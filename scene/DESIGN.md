@@ -1,6 +1,6 @@
 # The tree under the gift star
 
-The five points of the gift star reappear at the top of the fir. A luminous full moon, distant ridges and a band of northern lights frame the tree. The blue spiral and the silver lights pick up the sky colours. Following the invitation keeps the personal greeting and wishes. The public route goes straight to the tree.
+The five points of the gift star reappear at the top of the fir. A luminous full moon, distant ridges and a band of northern lights frame the tree. The blue spiral and the silver lights pick up the sky colours. The story and the tree share one page, and the story keeps its personal greeting and wishes. A link with someone's name goes straight to the tree.
 
 ## Ideas behind the scene
 
