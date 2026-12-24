@@ -20,6 +20,7 @@ One link. One very important question. Kisses. A star to tap. Then a whole 3D Ch
 
 **December 2026: the tree is a group chat now.**
 
+- 🌌 **Look all the way round.** Drag and the whole night moves with you: forests, northern lights, the moon, everything. Pull down to float up over the snowy hill, push up to look at the sky.
 - 📱 **Phones and iPads got a proper tune-up.** Tap a white tag with your finger and it actually opens now. The keyboard stays out of the way of the card, and the tree comes back if you leave the page and return.
 - 💙 **The blue light climbs the tree.** It starts at the snow, winds up to the star and sets the whole tree sparkling. It does it again after an Explode.
 - 🤫 **The tree drops hints.** A few seconds in, it whispers that it's hiding something. No spoilers on the page, but there are some below.
@@ -56,7 +57,7 @@ Swap `Mum` for any name. Heads up: the story isn't locked, so anyone with the ma
 
 | Do this | Get this |
 | --- | --- |
-| Drag it, or use the ← → keys | The tree turns. Press **R** to reset it |
+| Drag anywhere, or use the arrow keys | You walk around the tree, and the sky, moon and hills go past behind it. Drag up or down to change height. Press **R** to go back to the start |
 | Tap a present | A rustle, a chime and a random wish. You'll see all 12 before any repeat |
 | Tap the big star three times | A higher bell each time, then shooting stars. Make a wish |
 | Tap it once more | 🎅 **Santa.** Sleigh bells, a "Ho ho ho", and he fades into gold dust near the moon |
@@ -124,7 +125,8 @@ The tree has up to 5,760 needle sprays and starts with 118 baubles. It gets buil
 | `api/notes.js` | Saves the shared baubles and messages |
 | `scene/parcels.js` | The five presents and their ribbons |
 | `scene/explosion.js` | The chaos |
-| `scene/night.js` | Sky, northern lights and snow |
+| `scene/horizon.js` | The night all the way round: forests, northern lights, moon, stars and snow |
+| `scene/night.js` | A painted sky for devices that can't do the 3D one |
 | `scene/sleigh.js` | Santa's flight and the light around him |
 | `scene/santa.html` | The 3D models of Santa and the reindeer |
 | `scene/wishes.js` | The 40 wishes that come with the tree |

@@ -129,7 +129,7 @@ export function createSleigh(glow,canvas){
 
   function shape(){
     // Nothing sharp comes lower than this, so leave the snow out of that layer.
-    const base=Math.ceil(view.ground-2.6*view.scale);
+    const base=Math.ceil(view.ground-1.4*view.scale);
     size=Math.min(view.dpr,finest,Math.sqrt(2200000/(view.width*base)));
     for(const [layer,h,k] of [[glow,view.height,soft],[canvas,base,size]]){
       layer.width=Math.ceil(view.width*k);layer.height=Math.ceil(h*k);
@@ -164,15 +164,15 @@ export function createSleigh(glow,canvas){
       r:mix(.05,.24,Math.random()**2.4)*u,age:0,life:mix(.9,2.7,Math.random()),phase:Math.random()*TAU,ink:Math.random()<.17?'ice':'gold'});
   }
 
-  function paint(dt){
+  // `move` is how far the sky has slid across the screen since the opening view.
+  function paint(dt,move){
     const {width,height,scale,ground}=view,{unit,team,length,total}=track,{t,still}=trip;
     // Reduced motion shows the whole team at rest, just short of the star.
     const sleighAt=still?total*.47-length:mix(-length,total,t/track.time);
     for(const [c,k] of [[sky,soft],[sharp,size]]){
       c.setTransform(k,0,0,k,0,0);
       c.clearRect(0,0,width,height);
-      // Everything is drawn flying to the right, then mirrored when he heads left.
-      c.translate(width/2,0);c.scale(trip.side,1);
+      c.translate(width/2+move.x,move.y);
     }
 
     const bob=(phase,k=1)=>still?0:Math.sin(t*2.3+phase)*.1*k*unit;
@@ -188,7 +188,7 @@ export function createSleigh(glow,canvas){
     const heart=where(sleighAt+length*.36);
     heart.y-=.35*unit*heart.size;
     const power=still?1:smooth(0,1.7,t)*(1-smooth(track.time*.86,track.time+1,t));
-    if(!still)trip.light={x:heart.x*trip.side/scale,y:(ground-heart.y)/scale,power:power*heart.size};
+    if(!still)trip.light={x:(heart.x+move.x)/scale,y:(ground-heart.y-move.y)/scale,power:power*heart.size/(1+(move.x/(6*scale))**2)};
 
     ctx=sky;
     const wide=scale*7.4*mix(.75,1,heart.size);
@@ -280,7 +280,7 @@ export function createSleigh(glow,canvas){
       }
     }
     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-    return heart.x;
+    return heart.x+move.x;
   }
   function land(){
     trip=null;dust=[];wake=[];stars=[];
@@ -291,38 +291,38 @@ export function createSleigh(glow,canvas){
     get flying(){return !!trip},
     // Where his light falls on the tree, in the tree's own units.
     get light(){return trip?.light},
-    // `side` is 1 to fly right and -1 to fly left. Resolves with the trip once he
-    // is on his way, or with nothing when the pictures didn't arrive.
-    async launch(next,side,still){
-      const mine=trip={t:0,side,still};
+    // Resolves with the trip once he is on his way, or with nothing when the
+    // pictures didn't arrive.
+    async launch(next,still){
+      const mine=trip={t:0,still};
       const late=new Promise((_,no)=>setTimeout(no,6000));
       try{await Promise.race([load(),late])}catch{if(!art)wait=null;if(trip===mine)trip=null;return}
       if(trip!==mine)return;
       view=next();mine.ready=true;
       fit();
       if(still){
-        paint(0);
+        paint(0,{x:0,y:0});
         const show=layers.map(layer=>layer.animate([{opacity:0},{opacity:1,offset:.2},{opacity:1,offset:.7},{opacity:0}],
           {duration:7000,easing:'ease-in-out'}));
         show[0].finished.then(()=>{if(trip===mine)land()},()=>{});
       }
-      return {side,time:track.time,still};
+      return {time:track.time,still};
     },
     resize(next){
       if(!trip?.ready)return;
       view=next;fit();dust=[];wake=[];
-      if(trip.still)paint(0);
+      if(trip.still)paint(0,{x:0,y:0});
     },
     // Returns true in the frame when he passes behind the star.
-    draw(dt){
+    draw(dt,move){
       if(!trip?.ready||trip.still)return false;
       trip.t+=dt;
       // Trade sharpness for speed on a device that can't keep up.
       lag=Math.max(0,lag+(dt>.045?1:-1));
       if(lag>14&&size>1){lag=0;finest=Math.max(1,size*.7);shape()}
       if(trip.t>track.time+2.6){land();return false}
-      const x=paint(dt),passing=trip.x<0&&x>=0;
-      trip.x=x;
+      const x=paint(dt,move),passing=!trip.met&&trip.x<0&&x>=0;
+      trip.x=x;trip.met||=passing;
       return passing;
     },
     stop(){if(trip?.ready)land()},

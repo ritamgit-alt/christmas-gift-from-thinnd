@@ -141,9 +141,8 @@ function Card(){
     box.current=musicBox(setMusic);
     const keyboard=e=>{
       if(document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return;
-      if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
-        e.preventDefault();stage.current.turn(e.key==='ArrowRight'?1:-1);
-      }
+      const way={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+      if(way&&!e.target.closest('.messages ul')){e.preventDefault();stage.current.turn(...way)}
       if(e.key.toLowerCase()==='r')stage.current.reset();
     };
     window.addEventListener('keydown',keyboard);
@@ -180,6 +179,7 @@ function Card(){
   return <main ref={root} tabIndex={-1} aria-labelledby="greeting">
     <div className="scenery" aria-hidden="true">
       <canvas id="village"/>
+      <canvas id="horizon"/>
       <div id="moon"/>
       {shower>0&&<div className="shower" key={shower}>
         <i/><i/><i/><i/><i/><i/><i/>
@@ -212,7 +212,7 @@ function Card(){
       </Decorate>}
     <footer>
       <svg viewBox="0 0 32 19" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 6C-4 9 2 14 15 14S34 9 27 6M11 10l5 4-5 4M22 4C18 3 14 3 10 4"/></svg>
-      <span className="turn">Drag to turn</span><b aria-hidden="true">✦</b><span>Tap a present</span>
+      <span className="turn">Drag to look around</span><b aria-hidden="true">✦</b><span>Tap a present</span>
       {online&&<><b aria-hidden="true">✦</b><span>Tap a bauble to read or leave a message</span></>}
     </footer>
     {note!==null&&<Wish message={note} close={()=>setNote(null)}/>}

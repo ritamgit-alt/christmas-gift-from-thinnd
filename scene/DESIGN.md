@@ -6,9 +6,9 @@ The five points of the gift star reappear at the top of the fir. A luminous full
 
 | Reference | Observation | Choice for this tree |
 | --- | --- | --- |
-| [Until Dawn](https://raphaelameaume.com/work/until-dawn) | Procedural geometry gives the forest variety while distant trees use simpler representations. | Build the near fir from curved sprays with a repeatable random seed. Paint the moonlit landscape once per resize. |
-| [Merry Wish](https://discourse.threejs.org/t/merry-wish-interactive-3d-christmas-wish-tree-3d-musical-holiday-cards-in-the-browser/98404) | A touch-controlled tree carries messages in ornaments. | Let the tree turn under a finger while the five parcels stay still and easy to tap. Each opens a wish. |
-| [Elevate North](https://elevatenorth.studio/christmas-tree/) | Visitors hang baubles with short notes on a shared tree. | Offer a palette of twelve colours. Light up the fir when someone places a bauble. On the public tree, share the baubles, move in on one to read or write its message, and list every message in a folding panel. |
+| [Until Dawn](https://raphaelameaume.com/work/until-dawn) | Procedural geometry gives the forest variety while distant trees use simpler representations. | Build the near fir from curved sprays with a repeatable random seed. Draw the moonlit landscape from a few rows of repeatable random numbers. |
+| [Merry Wish](https://discourse.threejs.org/t/merry-wish-interactive-3d-christmas-wish-tree-3d-musical-holiday-cards-in-the-browser/98404) | A touch-controlled tree carries messages in ornaments. | Let the tree turn under a finger while the five parcels stay in front and easy to tap. Each opens a wish. |
+| [Elevate North](https://elevatenorth.studio/christmas-tree/) | Visitors hang baubles with short notes on a shared tree. | Let a drag carry the visitor around the tree, with the landscape sweeping past behind it. Offer a palette of twelve colours. Light up the fir when someone places a bauble. On the public tree, share the baubles, move in on one to read or write its message, and list every message in a folding panel. |
 | [Interactive particle tree](https://github.com/HairuFan/interactive-xmas-tree) | Particles and hand gestures animate a luminous tree. | Reserve particles for snow, sparkles and fairy lights. Use touch, mouse and keyboard so the card needs no camera access. |
 | [DecoMyTree3D](https://dev.to/mphyt101_d5ead108cad638b6/i-built-a-free-3d-christmas-tree-you-can-decorate-with-friends-no-login-pure-threejs-22n5) | Turning a decorated tree reveals ornaments from every angle. | Distribute baubles around the whole circumference, with reflections that change as the tree turns. |
 
@@ -30,6 +30,16 @@ The side panels need a screen that is at least 930 by 610 pixels and clearly wid
 
 A touch keyboard covers the page without resizing it, so the note moves up by whatever the keyboard hides. Phones can also take the 3D context away while the page is in the background. The still picture fills in, and the 3D tree returns as soon as the context does.
 
+## All the way round
+
+A drag moves the visitor, not just the tree. Sideways, the forests, moon and northern lights sweep past behind it. Pulling down lifts the camera for a view over the hill, and pushing up lowers it until the sky opens. The arrow keys do the same in steps, and **R** glides back to the opening view. Left alone, only the tree turns, slowly, so the moon stays where the visitor put it.
+
+`scene/horizon.js` draws the landscape on its own canvas with one small shader and one batch of points. The treetops and the curtains of light are rows of numbers indexed by compass direction, so there is no picture to stretch or seam to hide. The snow is a real hill: the shader works out where each line of sight meets it. The canvas is redrawn only when the view changes, at a lower resolution while moving if the device can't keep up, and sharp again once it stops.
+
+The fir and the presents have no perspective, so that a tap always lands on what is drawn. They tip half as far as the landscape, which keeps the undersides of the presents hidden and their fronts clear of the buttons. The presents don't go around with the tree, because each one has to stay within reach. Their buttons, the star's button and the white tags all follow the tilt. A close-up levels the camera first and puts the tilt back afterwards. The moon dims when it passes behind the greeting. Big snowflakes slide one way and small ones the other, as things in front of the tree and behind it would.
+
+Where WebGL 2 is missing, or while a phone has taken it away, `scene/night.js` paints the opening view instead and nothing behind the tree moves.
+
 ## The climbing light
 
 The blue spiral starts dark. Once the tree is there, a spark comes out from under the branches and winds up to the star in 4.6 seconds, lighting the glass thread behind it. The fairy lights beside it wake as it passes, and frost shakes loose. The star flares when it arrives, a couple of seconds before the hint that says to start there. A softer glint makes the same trip every 11 seconds. After an explosion the thread goes dark and lights up again.
@@ -38,7 +48,7 @@ The blue spiral starts dark. Once the tree is there, a spark comes out from unde
 
 ## Santa's flight
 
-The fourth tap on the star, right after the shooting stars, sends Santa across the sky. He comes up from the far ridge, passes behind the star, which flares in answer, and leaves on whichever side the moon is. The scale changes along the path, so he comes closer and then recedes. Wide screens get eight reindeer and Rudolph, and phones get four and Rudolph so that each stays readable. Taps on the star only ring until he has gone, and then the count starts again. Both trees have him.
+The fourth tap on the star, right after the shooting stars, sends Santa across the sky. He comes up from the far ridge, passes behind the star, which flares in answer, and leaves beside the moon. If the visitor has wandered off, the view swings back to the moon as he sets out. He belongs to the sky, so a drag during the flight moves him with it. The scale changes along the path, so he comes closer and then recedes. Wide screens get eight reindeer and Rudolph, and phones get four and Rudolph so that each stays readable. Taps on the star only ring until he has gone, and then the count starts again. Both trees have him.
 
 `scene/santa.html` sculpts the reindeer and the sleigh from signed distance fields, lit to match the baubles. The page itself only loads two small sheets of pictures, `assets/reindeer.webp` (16 steps of a gallop) and `assets/santa.webp` (12 steps of a wave), and only after the first tap on the star. If they don't arrive, the shooting stars come back instead.
 
