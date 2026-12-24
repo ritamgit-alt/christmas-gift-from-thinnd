@@ -81,14 +81,15 @@ export function buildFir(scene,compact) {
   const lightMaterial=new T.ShaderMaterial({
     uniforms,...luminous,
     vertexShader:`attribute vec2 glow;attribute float orbit;
-    attribute vec3 drift;uniform float px,time,flash,spread,litHeight,litAge;varying float bright,flare;
+    attribute vec3 drift;uniform float px,time,flash,spread,litHeight,litAge;varying float bright,flare,warmth;
     void main(){
       bright=(.68+.32*sin(glow.y+time*2.15))*(1.-orbit*.15);
       flare=pow(max(0.,sin(glow.y*6.+time*1.3)),28.)+flash;
       // A wave of light runs from the new bauble in both directions.
       float wave=1.-smoothstep(0.,1.45,abs(abs(position.y-litHeight)-litAge*7.5));
-      flare+=wave*1.6;
-      bright+=wave*.65;
+      warmth=.75*wave+.25*(1.-smoothstep(0.,1.,litAge));
+      flare+=warmth*1.08;
+      bright+=warmth*.41;
       gl_PointSize=px*glow.x*(.43+.23*flare);
       vec3 p=position;
       float angle=time*.11*orbit;
@@ -104,13 +105,14 @@ export function buildFir(scene,compact) {
       view.y+=spread*.19*sin(time*1.7+glow.y);
       gl_Position=projectionMatrix*view;
     }`,
-    fragmentShader:`varying float bright,flare;
+    fragmentShader:`varying float bright,flare,warmth;
     void main(){
       vec2 uv=abs(gl_PointCoord-.5)*2.;
       float d=length(uv);
       float rays=exp(-min(uv.x,uv.y)*40.-d*4.5)*(.77+flare);
       vec3 c=vec3(.54,.78,1.)*exp(-d*d*6.)*.19+vec3(.78,.93,1.)*exp(-d*10.)*1.22;
       c+=vec3(.97,1.,1.)*(rays+1.45*(1.-smoothstep(.052,.198,uv.x+uv.y)));
+      c*=mix(vec3(1.),vec3(1.7,.91,.44),warmth);
       gl_FragColor=vec4(c*bright,clamp(c.b*.51,0.,1.));
     }`
   });

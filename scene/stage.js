@@ -61,10 +61,12 @@ export function createStage(root,fromDudu) {
     state.lastDrag=elapsed;state.velocity=0;
     litAt=elapsed;litHeight=slots[slot].pos.y;
     burst(sx,sy,26);
-    glowAnimation?.cancel();
-    const layer=renderer?canvas:root.querySelector('#fallback');
-    glowAnimation=layer.animate([{filter:'brightness(1.65) drop-shadow(0 0 12px #ffd58880)'},{filter:'brightness(1) drop-shadow(0 0 0 transparent)'}],
-      {duration:state.quiet?450:950,easing:'ease-out'});
+    if(!renderer||state.quiet){
+      glowAnimation?.cancel();
+      const layer=renderer?canvas:root.querySelector('#fallback');
+      glowAnimation=layer.animate([{filter:'brightness(1.19) drop-shadow(0 0 10px #ffd58866)'},{filter:'none'}],
+        {duration:state.quiet?450:950,easing:'ease-out'});
+    }
     refresh();
     return true;
   }
