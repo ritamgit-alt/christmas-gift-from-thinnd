@@ -1,7 +1,7 @@
 import * as T from 'three';
 
-export const palette=['#d41435','#f65da2','#ff8a32','#edb545','#ffe660','#33a86a',
-  '#21bec3','#89daff','#2659cb','#8b44d4','#c2cede','#fffafa'];
+export const palette=['#e00b2c','#ff4f9f','#ff7a14','#f5b01e','#ffe02e','#12a84c',
+  '#0cc3c9','#74d4ff','#1652e0','#8a32e2','#c6d0dc','#fffafa'];
 export const colors=['Red','Pink','Orange','Gold','Yellow','Green','Teal','Sky','Blue','Purple','Silver','White'];
 
 // Keep the initial layout stable and reserve empty spots for new ornaments.
@@ -54,13 +54,14 @@ export function ornaments(tree,gold){
     void main(){
       vec3 n=normalize(N);
       float rim=pow(1.-clamp(n.z,0.,1.),3.);
-      float l=max(0.,dot(n,normalize(vec3(-.6,.65,.68))));
-      vec3 color=C*(.31+.46*l+.24*max(0.,-n.y-.24));
-      color+=vec3(.39,.58,.82)*rim*.32;
-      color+=vec3(.95,.97,1.)*(glint(n,vec3(-.32,.53,.81),95.)*.67+
-             glint(n,vec3(.51,.38,.76),72.)*.49+glint(n,vec3(.12,.7,.7),108.)*.34);
-      color+=vec3(.74,.87,1.)*glint(n,vec3(-.66,-.55,.5),36.)*.21;
-      gl_FragColor=vec4(color,1.);
+      float l=max(0.,dot(n,normalize(vec3(-.45,.6,.68))));
+      // Lit from within as much as from outside, so the colour stays pure all the
+      // way across. Only the highlights are white.
+      vec3 color=C*(.36+.84*l*l+.16*max(0.,-n.y-.2)-.16*rim);
+      color+=mix(C,vec3(.7,.85,1.),.4)*rim*max(0.,n.y+.3)*.42;
+      color+=vec3(1.)*(glint(n,vec3(-.36,.5,.8),150.)*1.1+glint(n,vec3(-.34,.5,.8),22.)*.13+
+             glint(n,vec3(.5,.38,.78),130.)*.5);
+      gl_FragColor=vec4(min(color,1.),1.);
       #include <colorspace_fragment>
     }`
   });
