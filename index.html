@@ -579,7 +579,7 @@ window.treeOnly=(()=>{
   }
   // Refreshing the end of the story plays it again.
   if(fromStory&&performance.getEntriesByType("navigation")[0]?.type==="reload")
-    location.replace(location.pathname+location.hash);
+    location.replace(location.pathname);
   document.getElementById("invitation-style").remove();
   document.documentElement.style.background="#050e24";
   document.documentElement.classList.toggle("arrival",fromStory);
@@ -2123,12 +2123,12 @@ function prepareTree(){
 function revealTree(){
   waitingForTree=true;
   // Keep the separate tree URL as a fallback if a resource stalls.
-  const timeout=setTimeout(()=>location.assign(G+location.hash),6500);
+  const timeout=setTimeout(()=>location.assign(G),6500);
   preparedTree.then(show=>{
     clearTimeout(timeout);
-    if(!show)return location.assign(G+location.hash);
+    if(!show)return location.assign(G);
     return show();
-  }).catch(()=>location.assign(G+location.hash));
+  }).catch(()=>location.assign(G));
 }
 function Y({music:t,origin:s}){const e=u(null),f=u(null),r=u(null),[a,N]=g(0),L=["Tap the star three times","Two more taps","One more tap","For Bubu, with love"];p(()=>{preparedTree=prepareTree();e.current=window.startStarlight(f.current,d,s);const stopWind=window.playGiftBreeze();const i=r.current;if(i.focus({preventScroll:!0}),s&&!d.matches){const o=i.getBoundingClientRect(),y=s.star.x-o.left-o.width/2,c=s.star.y-o.top-o.height/2;i.animate?.([{transform:"translate("+y+"px,"+c+"px) scale(.2)"},{transform:"none"}],{duration:1350,easing:"cubic-bezier(.36,.03,.19,1)"})}return()=>{stopWind?.();e.current?.destroy()}},[]),x(()=>{if(a!==3)return;const i=setTimeout(()=>{t.current?.stop(),revealTree()},d.matches?0:2400);function o(y){y.persisted&&window.location.reload()}return window.addEventListener("pageshow",o),()=>{clearTimeout(i),window.removeEventListener("pageshow",o)}},[a]);
 // One click covers touch, mouse, and keyboard activation without double firing.
@@ -2136,13 +2136,14 @@ function Y({music:t,origin:s}){const e=u(null),f=u(null),r=u(null),[a,N]=g(0),L=
 function feedback(event){
   if (a < 3) window.giftTap(r.current.contains(event.target) ? a + 1 : 0);
 }
-function v(){a>=3||(e.current?.tap(a+1),N(a+1),d.matches||r.current.animate?.([{scale:1},{scale:1.24,offset:.3},{scale:1}],{duration:460}))}return React.createElement("section",{id:"fadeout",onClickCapture:feedback,className:a===3?"contract":"","aria-label":"Your Christmas gift"},React.createElement("canvas",{id:"constellation",ref:f,"aria-hidden":"true"}),React.createElement("div",{className:"handoff-content"},React.createElement("button",{ref:r,id:"handoff-star",className:"handoff-star-wrap",disabled:a===3,"aria-label":"Tap the glowing star to open your Christmas gift","aria-describedby":"handoff-hint",onClick:v},React.createElement("svg",{className:"handoff-star",viewBox:"0 0 100 100","aria-hidden":"true"},React.createElement("path",{fill:"#fff0b2",stroke:"#fff4cc",strokeLinejoin:"round",strokeWidth:"2",d:"M50 3L64 33 97 38 73 61 79 94 50 78 21 94 27 61 3 38 36 33Z"}),React.createElement("path",{fill:"#ffc261",d:"M50 3L64 33 50 52ZM97 38L73 61 50 52ZM79 94L50 78 50 52ZM21 94L27 61 50 52ZM3 38L36 33 50 52Z"}),React.createElement("path",{fill:"#ffe59e",d:"M50 52L73 61 79 94ZM50 52L27 61 3 38Z"}),React.createElement("path",{fill:"#fffbda",d:"M50 52L36 33 50 3ZM50 52L64 33 97 38Z"}))),React.createElement("div",{className:"handoff-copy"},React.createElement("h1",{className:"handoff-title"},"A Christmas gift for you"),React.createElement("div",{className:"handoff-sub",id:"handoff-hint","aria-live":"polite"},L[a]),React.createElement("div",{className:"progress","aria-hidden":"true"},[1,2,3].map(i=>React.createElement("i",{key:i,className:a>=i?"lit":""}))))))}// The letter in the envelope. assets/letter.bin is locked with AES-GCM and its
-// key is only in the link sent to Bubu (#letter=...), which browsers don't pass
-// on to the server. Without the key the envelope is just a picture. Inside:
-// a 12-byte nonce, then a 4-byte length, the words as JSON, and the photo.
+function v(){a>=3||(e.current?.tap(a+1),N(a+1),d.matches||r.current.animate?.([{scale:1},{scale:1.24,offset:.3},{scale:1}],{duration:460}))}return React.createElement("section",{id:"fadeout",onClickCapture:feedback,className:a===3?"contract":"","aria-label":"Your Christmas gift"},React.createElement("canvas",{id:"constellation",ref:f,"aria-hidden":"true"}),React.createElement("div",{className:"handoff-content"},React.createElement("button",{ref:r,id:"handoff-star",className:"handoff-star-wrap",disabled:a===3,"aria-label":"Tap the glowing star to open your Christmas gift","aria-describedby":"handoff-hint",onClick:v},React.createElement("svg",{className:"handoff-star",viewBox:"0 0 100 100","aria-hidden":"true"},React.createElement("path",{fill:"#fff0b2",stroke:"#fff4cc",strokeLinejoin:"round",strokeWidth:"2",d:"M50 3L64 33 97 38 73 61 79 94 50 78 21 94 27 61 3 38 36 33Z"}),React.createElement("path",{fill:"#ffc261",d:"M50 3L64 33 50 52ZM97 38L73 61 50 52ZM79 94L50 78 50 52ZM21 94L27 61 50 52ZM3 38L36 33 50 52Z"}),React.createElement("path",{fill:"#ffe59e",d:"M50 52L73 61 79 94ZM50 52L27 61 3 38Z"}),React.createElement("path",{fill:"#fffbda",d:"M50 52L36 33 50 3ZM50 52L64 33 97 38Z"}))),React.createElement("div",{className:"handoff-copy"},React.createElement("h1",{className:"handoff-title"},"A Christmas gift for you"),React.createElement("div",{className:"handoff-sub",id:"handoff-hint","aria-live":"polite"},L[a]),React.createElement("div",{className:"progress","aria-hidden":"true"},[1,2,3].map(i=>React.createElement("i",{key:i,className:a>=i?"lit":""}))))))}// The letter in the envelope, open to everyone who sees the story. It is packed
+// with AES-GCM so that the words and the photo don't sit in the repository as
+// plain files. That is not a lock, since the key is right here. Inside
+// assets/letter.bin: a 12-byte nonce, then a 4-byte length, the words as JSON,
+// and the photo.
 async function openSeal(){
-  const secret=new URLSearchParams(location.hash.slice(1)).get("letter");
-  if(!secret||!window.crypto?.subtle)return null;
+  const secret="mo-6rZw2QrwSFQHjZYArXA";
+  if(!window.crypto?.subtle)return null;
   const raw=Uint8Array.from(atob(secret.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
   const [key,sealed]=await Promise.all([
     crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]),
