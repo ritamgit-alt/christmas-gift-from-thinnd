@@ -22,6 +22,12 @@ Tapping a bauble with a message, or hanging one, turns it to face the visitor an
 
 A plain white card marks each bauble that carries a message. So that a new tree doesn't look bare, `scene/wishes.js` hangs 40 wishes on the original baubles, spread out where neither a neighbour nor a present hides the tag. They are part of the page, are never sent to the service, say that they came with the card and stay out of the messages list. Each real message retires one. `tag` in `scene/ornaments.js` holds its measurements in bauble radii, for both the 3D tree and the still version.
 
+## The climbing light
+
+The blue spiral starts dark. Once the tree is there, a spark comes out from under the branches and winds up to the star in 4.6 seconds, lighting the glass thread behind it. The fairy lights beside it wake as it passes, and frost shakes loose. The star flares when it arrives, a couple of seconds before the hint that says to start there. A softer glint makes the same trip every 11 seconds. After an explosion the thread goes dark and lights up again.
+
+`scene/garland.js` cuts the thread off in its shader, by distance along the path, so no geometry changes while it grows. The frost is one draw call that reads the spark's position. Reduced motion shows the finished spiral, without the spark.
+
 ## Santa's flight
 
 The fourth tap on the star, right after the shooting stars, sends Santa across the sky. He comes up from the far ridge, passes behind the star, which flares in answer, and leaves on whichever side the moon is. The scale changes along the path, so he comes closer and then recedes. Wide screens get eight reindeer and Rudolph, and phones get four and Rudolph so that each stays readable. Taps on the star only ring until he has gone, and then the count starts again. Both trees have him.
