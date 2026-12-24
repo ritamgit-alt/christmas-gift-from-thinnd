@@ -20,6 +20,12 @@ Tapping a bauble with a message, or hanging one, turns it to face the visitor an
 
 `api/notes.js` keeps everything in one private JSON file. Each change re-reads the file and writes it back only if its ETag still matches, then tries again if someone else got in first. The service, not the page, enforces one bauble per place, ten per visitor, 140 characters and the word filter. A visitor is a random key kept in `localStorage`. The file stores only its hash, and replies never include it. Changes show at once and are undone with a short explanation if the service refuses them. Open pages look for news every 30 seconds while visible. Preview deployments use a separate file. A passphrase in `OWNER_KEY` lets the card's owner take down any message, but not rewrite it.
 
+A plain white card marks each bauble that carries a message. `tag` in `scene/ornaments.js` holds its measurements in bauble radii, for both the 3D tree and the still version.
+
+## Sound
+
+`scene/music.js` makes every sound from oscillators and noise, so there are no audio files. Presents and the star use the music box's own voice and stay in C pentatonic, which suits any bar of Jingle Bells. Each present has its own three notes, timed to land as its card opens. The star climbs with each tap, and the third tap sends a run of notes down with the shooting stars. Only the bells echo. Taps are heard before the music is ever started, but pausing the music silences them.
+
 ## Keeping the frame light
 
 The evergreen uses 5,760 instances of one needle spray around a shaded core. Compact screens use 4,080 sprays with fewer needles. The 118 original baubles and the empty places between them have stable positions across screen sizes. The baubles share a sphere using [Three.js instancing](https://threejs.org/docs/pages/InstancedMesh.html). Grouping the cord, caps and foliage reduces work per frame. The [drawing buffer](https://threejs.org/manual/pages/responsive.html) has a pixel budget independent of CSS size and can step down further on slower devices.

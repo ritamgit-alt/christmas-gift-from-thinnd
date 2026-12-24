@@ -31,17 +31,16 @@ function buildSlots(){
 }
 export const slots=buildSlots();
 
-// A paper gift tag, sized in bauble radii and hung clear of its neighbours.
+// A little white card, sized in bauble radii and hung over the bauble's lower edge.
+export const tag={w:.8,h:1.08,x:.14,y:-.98,tilt:.24};
 function paperTags(tree){
-  const outline=new T.Shape([[-.36,.86],[.36,.86],[.6,.56],[.6,-.86],[-.6,-.86],[-.6,.56]].map(p=>new T.Vector2(...p)));
-  outline.holes.push(new T.Path().absarc(0,.6,.11,0,2*Math.PI,true));
-  const tags=new T.InstancedMesh(new T.ShapeGeometry(outline,6),
-    new T.MeshLambertMaterial({color:0xfff0cd,emissive:0x8a7a5c,side:T.DoubleSide}),slots.length);
+  const tags=new T.InstancedMesh(new T.PlaneGeometry(tag.w,tag.h),
+    new T.MeshBasicMaterial({color:'#f2f4f6',side:T.DoubleSide}),slots.length);
   tags.frustumCulled=false;
   tree.add(tags);
   return tags;
 }
-const tagHang=new T.Matrix4().makeRotationZ(-.2).scale(new T.Vector3(1.32,1.32,1.32)).setPosition(.36,-1.3,1.75);
+const tagHang=new T.Matrix4().makeRotationZ(tag.tilt).setPosition(tag.x,tag.y,1.4);
 
 export function ornaments(tree,gold){
   const glass=new T.ShaderMaterial({
@@ -79,8 +78,8 @@ export function ornaments(tree,gold){
       balls.setMatrixAt(i,m);
       caps.setMatrixAt(i,cap.multiplyMatrices(m,offset));
       // Tags face outwards from the trunk, whichever branch they hang on.
-      const tag=tagged.indexOf(i);
-      if(tag>=0)tags.setMatrixAt(tag,m.multiply(turn.makeRotationY(Math.atan2(pos.x,pos.z))).multiply(tagHang));
+      const at=tagged.indexOf(i);
+      if(at>=0)tags.setMatrixAt(at,m.multiply(turn.makeRotationY(Math.atan2(pos.x,pos.z))).multiply(tagHang));
     }
     if(tags){
       tags.count=tagged.length;

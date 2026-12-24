@@ -25,6 +25,7 @@ One link. One very important question. Kisses. A star to tap. Then a whole 3D Ch
 - 📜 **Christmas messages list.** All of them in one place, newest first.
 - 🎁 **Polite presents.** If one's blocking the bauble you're reading, it scoots out of the way.
 - 🔗 **One link for everything.** The story and the tree share a page, so there's no jump between them.
+- 🔔 **Taps you can hear.** Presents rustle and chime, and the big star rings like a bell.
 - 🔊 **Sound's back,** and the tree opens without the lag.
 
 ## The lore 🐻🐼
@@ -51,10 +52,10 @@ Swap `Mum` for any name. Heads up: the story isn't locked, so anyone with the ma
 | Do this | Get this |
 | --- | --- |
 | Drag it, or use the ← → keys | The tree turns. Press **R** to reset it |
-| Tap a present | A random wish. You'll see all 12 before any repeat |
-| Tap the big star three times | Shooting stars. Make a wish |
+| Tap a present | A rustle, a chime and a random wish. You'll see all 12 before any repeat |
+| Tap the big star three times | A higher bell each time, then shooting stars. Make a wish |
 | Drag a bauble onto a branch | It hangs there and the tree lights up. 12 colours. On phones, tap **Decorate** first. On `?to=` links you can write on it too |
-| Tap the music button | Jingle Bells, music box edition |
+| Tap the music button | Jingle Bells, music box edition. Pausing it hushes the taps too |
 | Hit **Explode** 💥 | Branches and baubles everywhere. It puts itself back together in about 6 seconds. Iconic |
 
 ## Leave a message 💌
@@ -69,7 +70,7 @@ Swap `Mum` for any name. Heads up: the story isn't locked, so anyone with the ma
 
 1. Open any `?to=` link, like [this one](https://christmas-gift-from-thinnd.vercel.app/?to=Everyone).
 2. Drag a bauble onto the tree. You'll zoom in and get a card to write on.
-3. Hit **Done**. It gets a little paper tag, and other people see it within about a minute.
+3. Hit **Done**. It gets a little white tag, and other people see it within about a minute.
 
 To read what everyone else wrote, tap a tagged bauble or open **Christmas messages**. On phones, that's the speech bubble at the bottom.
 
@@ -117,7 +118,7 @@ The tree has up to 5,760 needle sprays and starts with 118 baubles. It gets buil
 | `scene/parcels.js` | The five presents and their ribbons |
 | `scene/explosion.js` | The chaos |
 | `scene/night.js` | Sky, northern lights and snow |
-| `scene/music.js` | The music box |
+| `scene/music.js` | The music box, and the sounds for presents and the star |
 | `scene/stage.js` | Screen fit, motion, touch and keyboard |
 | `scene/prepare.js` | Splits the build across frames so nothing freezes |
 
