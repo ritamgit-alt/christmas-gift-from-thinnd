@@ -32,7 +32,7 @@ function buildSlots(){
 export const slots=buildSlots();
 
 // A little white card, sized in bauble radii and hung over the bauble's lower edge.
-export const tag={w:.8,h:1.08,x:.14,y:-.98,tilt:.24};
+export const tag={w:.8,h:1.08,x:.14,y:-.98,z:1.4,tilt:.24};
 function paperTags(tree){
   const tags=new T.InstancedMesh(new T.PlaneGeometry(tag.w,tag.h),
     new T.MeshBasicMaterial({color:'#f2f4f6',side:T.DoubleSide}),slots.length);
@@ -40,7 +40,7 @@ function paperTags(tree){
   tree.add(tags);
   return tags;
 }
-const tagHang=new T.Matrix4().makeRotationZ(tag.tilt).setPosition(tag.x,tag.y,1.4);
+const tagHang=new T.Matrix4().makeRotationZ(tag.tilt).setPosition(tag.x,tag.y,tag.z);
 
 export function ornaments(tree,gold){
   const glass=new T.ShaderMaterial({
