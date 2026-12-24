@@ -41,23 +41,26 @@ Swap `Mum` for any name. Heads up: the story isn't locked, so anyone with the ma
 | Tap a present | A random wish. You'll see all 12 before any repeat |
 | Tap the big star three times | Shooting stars. Make a wish |
 | Drag a bauble onto a branch | It hangs there and the tree lights up. 12 colours. On phones, tap **Decorate** first |
-| Tap any bauble 🔍 (`?to=` links only) | You zoom right in and can leave a private note on it. Baubles with a note get a little paper tag |
+| Tap a bauble with a paper tag 🔍 (`?to=` links only) | You zoom right in and read the message somebody left on it |
+| Hang your own bauble (`?to=` links only) | You zoom in and get a card to write on. Everyone gets 10 baubles |
+| Open **Christmas messages** 💌 (`?to=` links only) | Every message on the tree, newest first. Tap one to fly to its bauble |
 | Tap the music button | Jingle Bells, music box edition |
 | Hit **Explode** 💥 | Branches and baubles everywhere. It puts itself back together in about 6 seconds. Iconic |
 
 ## Good to know 👀
 
 - **Sound:** most browsers stay quiet until you tap something. On iPhones with iOS 16.4 or later, it's meant to play even on silent, so maybe not in a lecture.
-- **Your decorations stay put:** colours are saved in your own browser. Other people won't see them.
-- **Notes are private, like actually private:** they stay in the browser you wrote them in. Not in the link, not online. So they won't show up on Mum's phone, and clearing your browser data deletes them.
-- **Bubu's tree has no notes.** The ending of the story stays exactly how it was.
+- **Every `?to=` link opens the same tree.** Hang something from Mum's link and Dad sees it on his. New baubles show up within about a minute.
+- **Messages are public, like actually public:** anyone with a link can read them, so no secrets, phone numbers or addresses. Max 140 characters, and swear words turn into `****`.
+- **Only you can change yours.** Tap your bauble to edit the message or take it down. This works from the browser you hung it in, so clearing your browser data means you can't edit it any more.
+- **Bubu's tree is separate.** No messages, no shared baubles, nothing sent anywhere. Colours added there stay in that browser, and the ending of the story is exactly how it was.
 - **No app, no sign-up, no ads, no trackers.** Just vibes.
 - **Reduced motion:** if your device asks for less movement, the card listens.
 - **No 3D support?** You get a still version of the tree, and the gifts, music and colours still work.
 
 ## How it's made 🛠️
 
-[Three.js](https://threejs.org/) for the 3D, [React](https://react.dev/) for the buttons and notes, and [esbuild](https://esbuild.github.io/) to bundle it. It's a static site with no backend.
+[Three.js](https://threejs.org/) for the 3D, [React](https://react.dev/) for the buttons and notes, and [esbuild](https://esbuild.github.io/) to bundle it. The shared messages run on one small [Vercel Function](https://vercel.com/docs/functions) that keeps them in a private [Vercel Blob](https://vercel.com/docs/vercel-blob) file. If that's ever down, the tree still works, just without messages.
 
 The tree has up to 5,760 needle sprays and starts with 118 baubles. It gets built quietly in the background while you're busy tapping the star, so the big reveal doesn't lag.
 
@@ -76,13 +79,17 @@ The tree has up to 5,760 needle sprays and starts with 118 baubles. It gets buil
 | `scene/foliage.js` | The evergreen branches |
 | `scene/ornaments.js` | Where the baubles go |
 | `scene/decorate.jsx` | Colour palette and dragging |
-| `scene/notes.jsx` | Private bauble notes |
+| `scene/notes.jsx` | The message card and the messages panel |
+| `scene/board.js` | Keeps your tree in step with everyone else's |
+| `api/notes.js` | Saves the shared baubles and messages |
 | `scene/parcels.js` | The five presents and their ribbons |
 | `scene/explosion.js` | The chaos |
 | `scene/night.js` | Sky, northern lights and snow |
 | `scene/music.js` | The music box |
 | `scene/stage.js` | Screen fit, motion, touch and keyboard |
 | `scene/prepare.js` | Splits the build across frames so nothing freezes |
+
+**Running your own copy?** Connect a private Blob store to the Vercel project. To be able to take down anyone's message, add an `OWNER_KEY` environment variable with a long passphrase, then open `/?to=Me#owner=your-passphrase` once in your browser.
 
 Want the full nerd version? [Design and rendering notes](scene/DESIGN.md).
 

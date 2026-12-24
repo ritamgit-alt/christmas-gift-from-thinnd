@@ -8,15 +8,17 @@ The five points of the gift star reappear at the top of the fir. A luminous full
 | --- | --- | --- |
 | [Until Dawn](https://raphaelameaume.com/work/until-dawn) | Procedural geometry gives the forest variety while distant trees use simpler representations. | Build the near fir from curved sprays with a repeatable random seed. Paint the moonlit landscape once per resize. |
 | [Merry Wish](https://discourse.threejs.org/t/merry-wish-interactive-3d-christmas-wish-tree-3d-musical-holiday-cards-in-the-browser/98404) | A touch-controlled tree carries messages in ornaments. | Let the tree turn under a finger while the five parcels stay still and easy to tap. Each opens a wish. |
-| [Elevate North](https://elevatenorth.studio/christmas-tree/) | Visitors hang baubles with short notes on a shared tree. | Offer a palette of twelve colours. Light up the fir when someone places a bauble. On the public tree, move in on a bauble to write a note that stays in that browser. |
+| [Elevate North](https://elevatenorth.studio/christmas-tree/) | Visitors hang baubles with short notes on a shared tree. | Offer a palette of twelve colours. Light up the fir when someone places a bauble. On the public tree, share the baubles, move in on one to read or write its message, and list every message in a folding panel. |
 | [Interactive particle tree](https://github.com/HairuFan/interactive-xmas-tree) | Particles and hand gestures animate a luminous tree. | Reserve particles for snow, sparkles and fairy lights. Use touch, mouse and keyboard so the card needs no camera access. |
 | [DecoMyTree3D](https://dev.to/mphyt101_d5ead108cad638b6/i-built-a-free-3d-christmas-tree-you-can-decorate-with-friends-no-login-pure-threejs-22n5) | Turning a decorated tree reveals ornaments from every angle. | Distribute baubles around the whole circumference, with reflections that change as the tree turns. |
 
-## Bauble notes
+## Shared messages
 
-Only the public tree (`?to=Name`) has notes. Bubu's tree never reads or writes them, and `createStage` gets no `tapped` handler there, so a tap on a bauble still just sparkles.
+Only the public tree (`?to=Name`) has messages, and every public link shows the same one. Bubu's tree never opens the board, so it makes no requests, and `createStage` gets no `tapped` handler there. A tap on a bauble still just sparkles.
 
-Tapping a bauble, or hanging one, turns it to face the visitor and narrows the orthographic camera around it. The magnification grows exponentially so the approach feels even. The close-up borrows the padded full-screen buffer that the explosion uses. The note is a real dialog that hangs from the bauble on a thread, or beside it on short screens. Every way of closing it keeps the words, and clearing them removes the tag. Notes sit in `localStorage` and never enter the link or the network. Reduced motion cuts straight to the close-up, and the still tree shows a drawn bauble instead.
+Tapping a bauble with a message, or hanging one, turns it to face the visitor and narrows the orthographic camera around it. The magnification grows exponentially so the approach feels even. The close-up borrows the padded full-screen buffer that the explosion uses. The message is a real dialog that hangs from the bauble on a thread, or beside it on short screens. Every way of closing it keeps the words. Reduced motion cuts straight to the close-up, and the still tree shows a drawn bauble instead. The messages panel stays up during a close-up on wide screens, so a visitor can hop from one message to the next.
+
+`api/notes.js` keeps everything in one private JSON file. Each change re-reads the file and writes it back only if its ETag still matches, then tries again if someone else got in first. The service, not the page, enforces one bauble per place, ten per visitor, 140 characters and the word filter. A visitor is a random key kept in `localStorage`. The file stores only its hash, and replies never include it. Changes show at once and are undone with a short explanation if the service refuses them. Open pages look for news every 30 seconds while visible. Preview deployments use a separate file.
 
 ## Keeping the frame light
 
