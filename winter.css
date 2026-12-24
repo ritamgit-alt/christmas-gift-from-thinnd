@@ -9,7 +9,9 @@ main.still{cursor:default}
 .still footer svg{display:none}
 canvas,#fallback,header,footer{position:absolute;pointer-events:none}
 .scenery{position:absolute;inset:0;pointer-events:none}
-#moon{position:absolute;pointer-events:none;left:50%;top:var(--moon-height);width:calc(4.5 * var(--s));aspect-ratio:1;translate:-50% -50%;background:radial-gradient(closest-side,#f3f6ff 0 13%,#fffffff2 14%,#eff3ff84 16%,#c9d4eb4d 40%,#bac9e400 100%);will-change:transform}
+#moon{position:absolute;pointer-events:none;left:calc(50% + var(--moon-side));top:var(--moon-height);width:calc(4.5 * var(--s));aspect-ratio:1;translate:-50% -50%;background:radial-gradient(closest-side,#f3f6ff 0 13%,#fffffff2 14%,#eff3ff84 16%,#c9d4eb4d 40%,#bac9e400 100%)}
+/* The painted sky and its moon only stand in where the 3D one can't be drawn. */
+main:not(.flat) :is(#village,#moon),.flat #horizon{display:none}
 #glow,#sleigh{display:none;left:0;top:0}
 #fallback{display:none;left:50%;top:calc(var(--floor) - 3.35 * var(--s));translate:-50% -50%;width:calc(7.7 * var(--s));height:calc(8.6 * var(--s));background:url(assets/evergreen.webp) center / contain no-repeat}
 .still #fallback{display:block}
@@ -35,7 +37,7 @@ button:focus-visible{outline:2px solid #fff4bb;outline-offset:3px;box-shadow:0 0
 .music[aria-pressed=true]{background:#684535b0;border-color:#fff1b7}
 .music svg{width:22px}
 .star-btn,.present{translate:-50% -50%;border-radius:35%}
-.star-btn{left:50%;top:var(--cap);border-radius:50%}
+.star-btn{left:50%;border-radius:50%}
 /* On a touch screen, hover would stay lit after a tap. */
 @media(hover:hover){
   .music:hover{background:#684535b0;border-color:#fff1b7}
@@ -78,7 +80,7 @@ article p{font:20px/1.53 Georgia,serif;margin:0 auto 23px}
     90%{transform:translate(3px,-2px)}
   }
   dialog[open]{animation:lift .32s ease-out both}
-  .arrival #village,.arrival #moon,.arrival header,.arrival footer,.arrival .music,.arrival #flakes{animation:appear 1.3s ease-out both}
+  .arrival #village,.arrival #horizon,.arrival #moon,.arrival header,.arrival footer,.arrival .music,.arrival #flakes{animation:appear 1.3s ease-out both}
   .arrival header,.arrival footer{animation-delay:.62s}
   @keyframes lift{from{transform:translateY(24px) scale(.93);opacity:0}}
   @keyframes appear{from{opacity:0}}

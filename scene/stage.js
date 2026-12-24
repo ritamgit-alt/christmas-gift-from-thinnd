@@ -4,6 +4,7 @@ import {parcels,giftSpecs} from './parcels';
 import {slots,palette,baseCount,tag} from './ornaments';
 import {duration} from './explosion';
 import {paintNight} from './night';
+import {buildHorizon,away,level,lowest,highest} from './horizon';
 import {finish,spread} from './prepare';
 import {createSleigh} from './sleigh';
 
@@ -11,6 +12,7 @@ const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
 const ease=t=>1-(1-clamp(t))**3;
 const glide=t=>t<.5?4*t**3:1-4*(1-t)**3;
 const mix=T.MathUtils.lerp;
+const wrap=T.MathUtils.euclideanModulo;
 const TAU=Math.PI*2;
 // Leave room for the largest kick (18px) on every moving layer.
 const pad=20;
@@ -32,6 +34,15 @@ export function* paintSky(canvas,{width,height,dpr,ground,scale}){
   if(canvas.dataset.sky===key)return;
   yield* paintNight(canvas,width+2*pad,height+2*pad,dpr,ground+pad,scale);
   canvas.dataset.sky=key;
+}
+// The fir tips half as far as the landscape. It is drawn without perspective, so
+// from lower down the undersides of the presents would show, and from higher up
+// the presents would slide behind the buttons.
+const standing=tilt=>level+(tilt-level)*.5;
+function pose(camera,tilt){
+  const a=standing(tilt),far=Math.hypot(3,30);
+  camera.position.set(0,3.35+far*Math.sin(a),far*Math.cos(a));
+  camera.lookAt(0,3.35,0);
 }
 // Returns null when WebGL 2 is missing.
 export function* buildWorld(canvas){
@@ -61,7 +72,7 @@ export function* buildWorld(canvas){
 }
 // Fit the drawing buffer and camera to the resting tree, or to the whole
 // padded view while its pieces are in the air.
-export function frameWorld(canvas,world,{width,height,dpr,scale,ground},flying){
+export function frameWorld(canvas,world,{width,height,dpr,scale,ground},flying,tilt=level){
   const cssW=flying?width+2*pad:Math.min(width,scale*7.7);
   const cssH=flying?height+2*pad:Math.min(height,scale*8.6);
   const pixelSize=Math.min(dpr,Math.sqrt(1610000/(cssW*cssH)));
@@ -75,8 +86,7 @@ export function frameWorld(canvas,world,{width,height,dpr,scale,ground},flying){
     if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false);
     camera.left=-cssW/scale/2; camera.right=-camera.left;
     camera.top=(facing-top)/scale;camera.bottom=camera.top-cssH/scale;
-    camera.position.set(0,6.35,30);
-    camera.lookAt(0,3.35,0);
+    pose(camera,tilt);
     camera.updateProjectionMatrix();
     fir.uniforms.px.value=scale*pixelSize;
   }else canvas.style.display='none';
@@ -96,6 +106,18 @@ function* upload({renderer,scene,camera}){
   }
   for(const o of parts)o.visible=true;
 }
+// The landscape is only a painting where WebGL 2 is missing.
+function* newHorizon(canvas,patient){
+  canvas.id='horizon';
+  try{return yield* buildHorizon(canvas,patient)}
+  catch(e){console.warn('Using the painted sky',e);return null}
+}
+// The moon starts to the right of the star, clear of the greeting.
+function moonrise({width,h,safeTop,scale,ground}){
+  return {x:Math.min(width*.317,scale*2.83),y:ground-3.35*scale-Math.max(safeTop+h*.186,ground-7.15*scale)};
+}
+const opening=view=>({pan:0,tilt:level,standing:level,moon:moonrise(view),glow:1});
+
 // Build and warm up the scene on detached canvases while the star game runs.
 export async function prepareStage(waiting){
   const probe=document.createElement('div');
@@ -104,18 +126,20 @@ export async function prepareStage(waiting){
   document.body.append(probe);
   const view=measure(probe);
   probe.remove();
-  const canvas=document.createElement('canvas'),sky=document.createElement('canvas');
-  canvas.id='fir';sky.id='village';
-  await spread(paintSky(sky,view),waiting);
-  // Reading a pixel back makes the browser finish the queued drawing now.
-  await createImageBitmap(sky,0,0,1,1);
+  const canvas=document.createElement('canvas');
+  canvas.id='fir';
+  const horizon=await spread(newHorizon(document.createElement('canvas'),true),waiting);
+  if(horizon){
+    horizon.draw({...view,pad},opening(view));
+    await spread(horizon.settle(),waiting);
+  }
   const world=await spread(buildWorld(canvas),waiting);
   if(world){
     frameWorld(canvas,world,view);
     await world.renderer.compileAsync(world.scene,world.camera);
     await spread(upload(world),waiting);
   }
-  return {canvas,sky,world};
+  return {canvas,horizon,world};
 }
 
 // Where a bauble comes to rest in a close-up. Its note hangs below it, or
@@ -132,22 +156,29 @@ function closeUp({width,safeTop,h}){
 // `tapped` gets the slot of a tapped bauble. Baubles only sparkle without it, or
 // when it returns false.
 export function createStage(root,fromDudu,ready,tapped) {
-  let bg=root.querySelector('#village'),canvas=root.querySelector('#fir');
+  const bg=root.querySelector('#village');
+  let canvas=root.querySelector('#fir'),horizon=null;
   const fx=root.querySelector('#flakes');
-  if(ready?.world?.renderer.getContext().isContextLost())ready=null;
+  if(ready?.world?.renderer.getContext().isContextLost()||ready?.horizon?.lost)ready=null;
   if(ready){
-    bg.replaceWith(ready.sky);bg=ready.sky;
     canvas.replaceWith(ready.canvas);canvas=ready.canvas;
+    if(ready.horizon)root.querySelector('#horizon').replaceWith(ready.horizon.canvas);
   }
-  const moon=root.querySelector('#moon');
+  horizon=ready?ready.horizon:finish(newHorizon(root.querySelector('#horizon')));
+  const greeting=root.querySelector('h1'),turnLabel=root.querySelector('.turn');
+  const invitation=turnLabel.textContent;
   const sleigh=createSleigh(root.querySelector('#glow'),root.querySelector('#sleigh'));
   const ctx=fx.getContext('2d'), target=root.querySelector('.star-btn');
   const buttons=Array.from(root.querySelectorAll('.present'));
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const state={yaw:0,velocity:0,quiet:motion.matches,lastDrag:-6,hit:-10,grab:null};
+  // `yaw` turns the fir. `pan` and `tilt` carry the visitor around it, so a drag
+  // changes all three, but the fir also turns slowly by itself.
+  const state={yaw:0,pan:0,tilt:level,velocity:0,lift:0,quiet:motion.matches,lastDrag:-6,hit:-10,grab:null,home:null};
   let world,renderer,scene,camera,fir,rim,boxes=[],frame,elapsed=0,prior=0;
   let view,viewKey,width,height,scale,ground,dpr,pixelSize=1,dirty=true;
-  let paddedWidth,paddedHeight;
+  let paddedWidth,paddedHeight,moonAt,title,posed,starY;
+  // How the sky is being drawn: at what angle, for how long, and with how much effort.
+  const sky={pan:0,tilt:level,rested:1,strain:0,coarse:false};
   const particles=[],flakes=Array.from({length:580},()=>({
     x:Math.random(),y:Math.random(),size:Math.random()**3,phase:Math.random()*TAU
   }));
@@ -175,10 +206,12 @@ export function createStage(root,fromDudu,ready,tapped) {
     point.add(pos);
     if(renderer)point.applyMatrix4(fir.tree.matrixWorld);
     if(point.z<(renderer?fir.tree.position.z:0)-.01)return null;
-    return {
-      sx:width*.5+point.x*scale,
-      sy:ground-(3.35+(point.y-3.35-.1*(point.z-(renderer?0:.72)))/Math.sqrt(1.01))*scale
-    };
+    return {sx:width*.5+point.x*scale,sy:onScreen(point.y,point.z-(renderer?0:.72))};
+  }
+  // How far down the screen a point of the fir or a present appears.
+  function onScreen(y,z){
+    const a=standing(renderer?state.tilt:level);
+    return ground-(3.35+(y-3.35)*Math.cos(a)-z*Math.sin(a))*scale;
   }
   function baubleAt(x,y){
     let found=null,nearest=Infinity;
@@ -241,14 +274,14 @@ export function createStage(root,fromDudu,ready,tapped) {
       fir.burst.update(duration,state.yaw);
       land();
     }
-    root.querySelector(".turn").textContent="Tap the star";
+    turnLabel.textContent='Tap the star';
   }
   // Phones take the 3D context away in the background and hand it back later.
   function recover(){
     if(!world)return;
     renderer=world.renderer;
     root.classList.remove('still');
-    root.querySelector(".turn").textContent="Drag to turn";
+    turnLabel.textContent=invitation;
     rescale();refresh();
   }
   function land(){
@@ -270,8 +303,75 @@ export function createStage(root,fromDudu,ready,tapped) {
       fallback();
     }
   }
+  // Without the 3D sky, show the painting and the page's own moon.
+  function flatten(flat){
+    root.classList.toggle('flat',flat);
+    if(flat)finish(paintSky(bg,view));
+  }
   function rescale(){
-    pixelSize=frameWorld(canvas,renderer&&{renderer,camera,fir},view,flight!==null||focus!==null);
+    pixelSize=frameWorld(canvas,renderer&&{renderer,camera,fir},view,flight!==null||focus!==null,state.tilt);
+  }
+  // Tip the camera, and keep the invisible buttons over what they stand for.
+  function lean(){
+    const tilt=renderer?state.tilt:level;
+    if(posed===tilt)return;
+    posed=tilt;
+    if(renderer)pose(camera,tilt);
+    starY=onScreen(6.62,0);
+    target.style.top=starY+'px';
+    buttons.forEach((b,j)=>{
+      const [,z,,h]=giftSpecs[j];
+      b.style.top=onScreen(h*.57,z)+'px';
+    });
+  }
+  // Bring back the opening view, the short way round.
+  function goHome(facing){
+    const short=a=>wrap(-a+Math.PI,TAU)-Math.PI;
+    const pan=short(state.pan),yaw=facing?short(state.yaw):pan;
+    state.velocity=state.lift=0;state.lastDrag=elapsed;
+    if(state.quiet){state.pan+=pan;state.yaw+=yaw;state.tilt=level;state.home=null}
+    else if(Math.abs(pan)+Math.abs(yaw)+Math.abs(state.tilt-level)>.01)
+      state.home={k:0,pan,yaw,tilt:level-state.tilt,time:clamp(.7+.4*Math.abs(pan),.9,1.7)};
+    refresh();
+  }
+  function travel(dt){
+    const home=state.home;
+    if(home){
+      const before=glide(home.k);
+      home.k=clamp(home.k+dt/home.time);
+      const step=glide(home.k)-before;
+      state.pan+=home.pan*step;state.yaw+=home.yaw*step;state.tilt+=home.tilt*step;
+      state.lastDrag=elapsed;
+      if(home.k===1)state.home=null;
+      return;
+    }
+    const step=state.velocity*dt;
+    state.yaw+=step;state.pan+=step;
+    state.tilt=clamp(state.tilt+state.lift*dt,lowest,highest);
+    // Come to a full stop, so the sky is redrawn sharp and then left alone.
+    const slow=v=>Math.abs(v)<.006?0:v*Math.exp(-dt*3.5);
+    state.velocity=slow(state.velocity);state.lift=slow(state.lift);
+    if(elapsed-state.lastDrag>4)state.yaw+=.082*dt;
+  }
+  // How far something in the sky has moved since the opening view, in pixels.
+  function drift(){
+    const pan=wrap(state.pan+Math.PI,TAU)-Math.PI;
+    if(!renderer||!horizon)return {x:0,y:0};
+    return {x:Math.abs(pan)>1.2?-Math.sign(pan)*1e5:-away*scale*Math.tan(pan),y:-away*scale*(Math.tan(state.tilt)-Math.tan(level))};
+  }
+  function drawSky(dt){
+    if(!horizon||root.classList.contains('flat'))return;
+    const pan=renderer?state.pan:0,tilt=renderer?state.tilt:level;
+    // Dim the moon where it would shine through the greeting.
+    const {x,y}=drift(),mx=width*.5+moonAt.x+x,my=ground-3.35*scale-moonAt.y+y;
+    const clear=Math.min(...title.map(([half,bottom])=>Math.hypot(Math.max(0,Math.abs(mx-width*.5)-half),Math.max(0,my-bottom))));
+    const glow=.16+.84*T.MathUtils.smoothstep(clear/scale,0,.34);
+    // Draw at a lower resolution while turning if the device can't keep up.
+    const moving=pan!==sky.pan||tilt!==sky.tilt;
+    Object.assign(sky,{pan,tilt,rested:moving?0:sky.rested+dt});
+    if(moving&&dt)sky.strain=Math.max(0,sky.strain+(dt>.028?1:-1));
+    if(sky.strain>8)sky.coarse=true;
+    horizon.draw({...view,pad},{pan,tilt,standing:standing(tilt),moon:moonAt,glow},sky.coarse&&sky.rested<.2?.55:1);
   }
   function aim(){
     const to=closeUp(view);
@@ -287,6 +387,7 @@ export function createStage(root,fromDudu,ready,tapped) {
     const step=state.quiet||!renderer?1:dt/(focus.open?1.05:.8);
     focus.k=clamp(focus.k+(focus.open?step:-step));
     if(!focus.open&&focus.k===0){
+      state.tilt=focus.tilt;
       focus=null;
       rescale();
       return 1;
@@ -295,6 +396,8 @@ export function createStage(root,fromDudu,ready,tapped) {
     const e=glide(focus.k),{pos,size}=slots[focus.slot];
     // Turn the bauble to face the visitor, and leave the tree there afterwards.
     if(focus.open)state.yaw=focus.from+focus.turn*e;
+    state.tilt=mix(focus.tilt,level,e);
+    lean();camera.updateMatrixWorld();
     fir.tree.rotation.y=state.yaw;
     fir.tree.updateMatrixWorld();
     point.copy(pos).applyMatrix4(fir.tree.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
@@ -317,29 +420,35 @@ export function createStage(root,fromDudu,ready,tapped) {
     const {safeTop,h}=view;
     const px=x=>x+'px';
     root.style.setProperty('--floor',px(ground));
-    root.style.setProperty('--moon-height',px(Math.max(safeTop+h*.186,ground-7.15*scale)));
+    moonAt=moonrise(view);
+    root.style.setProperty('--moon-height',px(ground-3.35*scale-moonAt.y));
+    root.style.setProperty('--moon-side',px(moonAt.x));
+    // Go by the type size. Until its font arrives, the greeting may take two lines.
+    const type=parseFloat(getComputedStyle(greeting).fontSize);
+    const line=greeting.getBoundingClientRect().top-root.getBoundingClientRect().top+1.16*type;
+    // Half the width and the lower edge of the greeting, then of the name below it.
+    title=[[2.95*type,line],[1.25*scale,line+greeting.nextElementSibling.offsetHeight]];
     root.style.setProperty('--s',px(scale));
-    root.style.setProperty('--cap',px(ground-6.61*scale));
     target.style.width=target.style.height=px(Math.max(44,scale*1.1));
     buttons.forEach((b,j)=>{
-      const [x,z,w,h]=giftSpecs[j];
+      const [x,,w,h]=giftSpecs[j];
       b.style.left=px(width*.5+scale*x);
-      b.style.top=px(ground-scale*(h*.57-z*.1));
       b.style.width=px(Math.max(39,w*scale));
       b.style.height=px(Math.max(44,h*scale*1.26));
     });
     paddedWidth=width+2*pad;
     paddedHeight=height+2*pad;
-    for(const layer of [bg,fx]){
+    for(const layer of [bg,fx,horizon?.canvas]){
+      if(!layer)continue;
       layer.style.inset=-pad+'px';
       layer.style.width=paddedWidth+'px';
       layer.style.height=paddedHeight+'px';
     }
-    finish(paintSky(bg,view));
+    flatten(!horizon||horizon.lost);
     fx.width=paddedWidth*dpr;fx.height=paddedHeight*dpr;
     ctx.setTransform(dpr,0,0,dpr,pad*dpr,pad*dpr);
     sleigh.resize(view);
-    rescale();aim();dirty=true;
+    posed=null;rescale();lean();aim();dirty=true;
     if(!state.grab)render(0);
   }
   function burst(x,y,n=34){
@@ -386,10 +495,14 @@ export function createStage(root,fromDudu,ready,tapped) {
     }
     ctx.fillStyle='#fffcf3';
     const count=Math.min(580,Math.round(width*height/2300+83));
+    const aside=renderer?state.pan*scale:0,below=renderer?(state.tilt-level)*scale:0;
     for(let j=0;j<count;j++){
       const f=flakes[j],s=f.size;
-      const x=(paddedWidth*f.x+Math.sin(elapsed*.37+f.phase)*18+elapsed*5)%(paddedWidth+15)-pad;
-      const y=(paddedHeight*f.y+elapsed*(11+s*23))%(paddedHeight+12)-6-pad;
+      // Big flakes fall in front of the fir and small ones behind it, so they
+      // slide past in opposite directions.
+      const depth=s>.18?1+2.6*s:-1.2-2.4*f.phase/TAU;
+      const x=wrap(paddedWidth*f.x+Math.sin(elapsed*.37+f.phase)*18+elapsed*5+aside*depth,paddedWidth+15)-pad;
+      const y=wrap(paddedHeight*f.y+elapsed*(11+s*23)+below*depth,paddedHeight+12)-6-pad;
       ctx.globalAlpha=(.41+s*.48)*(.87+Math.sin(f.phase+elapsed)*.13);
       if(s>.18){
         const r=1.8+s*s*6.8;
@@ -419,21 +532,13 @@ export function createStage(root,fromDudu,ready,tapped) {
   function render(dt){
     const t=state.quiet?0:elapsed;
     const zoom=focus?zoomIn(dt):1;
-    if(!state.grab&&!state.quiet&&flight===null&&!focus){
-      state.yaw+=state.velocity*dt;
-      state.velocity*=Math.exp(-dt*3.5);
-      if(elapsed-state.lastDrag>4)state.yaw+=.082*dt;
-    }
-    // Parallax follows the tree's rotation. Keep the moon out of the
-    // greeting and star even when the frame is very narrow.
-    const orbit=state.quiet?0:state.yaw;
-    const dx=Math.cos(orbit)*Math.min(width*.317,scale*2.83);
-    moon.style.transform='translate3d('+dx+'px,0,0)';
-    moon.style.opacity=String(clamp((Math.abs(dx)/scale-.94)/.84));
-    if(sleigh.draw(dt)){
+    if(!state.grab&&!state.quiet&&flight===null&&!focus)travel(dt);
+    lean();
+    drawSky(dt);
+    if(sleigh.draw(dt,drift())){
       // The star answers as he passes behind it.
       state.hit=elapsed;
-      burst(width*.5,ground-scale*6.61,46);
+      burst(width*.5,starY,46);
     }
     if(renderer){
       // Bound the pixel cost when the device cannot sustain the initial resolution.
@@ -447,7 +552,7 @@ export function createStage(root,fromDudu,ready,tapped) {
       if(fir.wind(state.quiet?null:elapsed-windAt)){
         // The light has reached the star.
         state.hit=elapsed;
-        if(!focus)burst(width*.5,ground-scale*6.61,60);
+        if(!focus)burst(width*.5,starY,60);
       }
       const flare=state.quiet?0:Math.exp(-5*(elapsed-state.hit));
       fir.tree.rotation.y=state.yaw;
@@ -506,7 +611,7 @@ export function createStage(root,fromDudu,ready,tapped) {
   }
   function visibility(){
     cancelAnimationFrame(frame);prior=0;state.quiet=motion.matches;
-    if(!document.hidden){dirty=true;frame=requestAnimationFrame(draw)}
+    if(!document.hidden){horizon?.stale();dirty=true;frame=requestAnimationFrame(draw)}
   }
   // A finger's click comes after its pointerup, and would land on the note it just opened.
   let spent=false;
@@ -517,16 +622,18 @@ export function createStage(root,fromDudu,ready,tapped) {
   function down(e){
     spent=false;
     if(flight!==null||focus||e.button!==0||state.grab||e.target.closest('button,dialog,aside,nav,form,footer'))return;
-    state.grab={x:e.clientX,ox:e.clientX,y:e.clientY,id:e.pointerId,time:e.timeStamp,moved:false};
-    state.velocity=0;root.setPointerCapture(e.pointerId);
+    state.grab={x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,id:e.pointerId,time:e.timeStamp,moved:false};
+    state.velocity=state.lift=0;state.home=null;root.setPointerCapture(e.pointerId);
   }
   function move(e){
     const g=state.grab;
     if(!g||g.id!==e.pointerId)return;
-    const dx=e.clientX-g.x,step=dx/(scale*2.15);
-    if(Math.hypot(e.clientX-g.ox,e.clientY-g.y)>5)g.moved=true;
-    state.yaw+=step;state.velocity=clamp(step*1000/Math.max(14,e.timeStamp-g.time),-2.6,2.6);
-    state.lastDrag=elapsed;g.x=e.clientX;g.time=e.timeStamp;refresh();
+    // Pulling down lifts the camera for a view over the hill.
+    const step=(e.clientX-g.x)/(scale*2.15),rise=(e.clientY-g.y)/(scale*5),rate=1000/Math.max(14,e.timeStamp-g.time);
+    if(Math.hypot(e.clientX-g.ox,e.clientY-g.oy)>5)g.moved=true;
+    state.yaw+=step;state.pan+=step;state.tilt=clamp(state.tilt+(horizon?rise:0),lowest,highest);
+    state.velocity=clamp(step*rate,-2.6,2.6);state.lift=horizon?clamp(rise*rate,-.8,.8):0;
+    state.lastDrag=elapsed;g.x=e.clientX;g.y=e.clientY;g.time=e.timeStamp;refresh();
   }
   function end(e){
     const g=state.grab;
@@ -536,7 +643,7 @@ export function createStage(root,fromDudu,ready,tapped) {
       spent=slot!==null&&tapped(slot);
       if(!spent)burst(e.clientX,e.clientY);
     }
-    if(e.timeStamp-g.time>100)state.velocity=0;
+    if(e.timeStamp-g.time>100)state.velocity=state.lift=0;
     state.grab=null;state.lastDrag=elapsed;
   }
   const listeners=[];
@@ -544,6 +651,13 @@ export function createStage(root,fromDudu,ready,tapped) {
   init();
   listen(canvas,'webglcontextlost',()=>{fallback();refresh()});
   listen(canvas,'webglcontextrestored',recover);
+  if(horizon){
+    listen(horizon.canvas,'webglcontextlost',e=>{e.preventDefault();flatten(true);refresh()});
+    listen(horizon.canvas,'webglcontextrestored',()=>{
+      try{horizon.revive();flatten(false)}catch{}
+      refresh();
+    });
+  }
   listen(root,'pointerdown',down);listen(root,'pointermove',move);
   for(const name of ['pointerup','pointercancel','lostpointercapture'])listen(root,name,end);
   listen(root,'touchend',lifted);
@@ -567,13 +681,13 @@ export function createStage(root,fromDudu,ready,tapped) {
     focus(slot){
       if(flight!==null||focus)return null;
       const {pos,size,color}=slots[slot],from=state.yaw;
-      const turn=T.MathUtils.euclideanModulo(-Math.atan2(pos.x,pos.z)-from+Math.PI,TAU)-Math.PI;
+      const turn=wrap(-Math.atan2(pos.x,pos.z)-from+Math.PI,TAU)-Math.PI;
       // Facing the visitor puts a low bauble behind the presents. Compare heights
       // on screen, where the camera's tilt raises whatever is further back.
       const front=renderer?fir.tree.position.z+Math.hypot(pos.x,pos.z):0,low=pos.y-.1*front-1.3*size;
       const blocked=boxes.filter(({x,z,w,h})=>Math.abs(x)<.65*w+1.3*size&&low<h+.28*w-.1*z);
-      focus={slot,from,turn,blocked,k:0,open:true};
-      state.velocity=0;state.grab=null;
+      focus={slot,from,turn,blocked,tilt:state.tilt,k:0,open:true};
+      state.velocity=state.lift=0;state.home=null;state.grab=null;
       root.classList.add('close-up');
       decorate();rescale();refresh();
       return placed.get(slot)??color;
@@ -587,7 +701,7 @@ export function createStage(root,fromDudu,ready,tapped) {
     },
     scatter(){
       if(state.quiet||!renderer||flight!==null||focus)return;
-      state.velocity=0;
+      state.velocity=state.lift=0;state.home=null;
       flight=0;
       scatterButton.disabled=true;
       fir.burst.start();
@@ -599,26 +713,38 @@ export function createStage(root,fromDudu,ready,tapped) {
     star(){
       sleigh.load().catch(()=>{});
       state.hit=elapsed;
-      burst(width*.5,ground-scale*6.61,88);
+      burst(width*.5,starY,88);
       if(state.quiet)target.animate([{background:"#fff0b69c"},{background:"transparent"}],{duration:280});
       return sleigh.flying;
     },
-    // Send Santa across the sky, towards the moon.
+    // Send Santa across the sky, towards the moon, and turn to watch.
     santa(){
-      return sleigh.launch(()=>view,state.quiet||Math.cos(state.yaw)>=0?1:-1,state.quiet)
-        .then(trip=>{refresh();return trip});
+      return sleigh.launch(()=>view,state.quiet)
+        .then(trip=>{if(trip&&!focus&&!state.grab&&flight===null)goHome();refresh();return trip});
     },
     gift(j){
       if(boxes[j])boxes[j].opened=elapsed;
       const r=buttons[j].getBoundingClientRect();
       burst(r.x+r.width/2,r.y,42);
     },
-    turn(sign){state.yaw+=sign*.32;state.lastDrag=elapsed;state.velocity=0;refresh()},
-    reset(){state.yaw=state.velocity=0;state.lastDrag=elapsed;refresh()},
+    // One press of an arrow key, as if a finger had moved that way.
+    turn(across,down){
+      if(flight!==null||focus)return;
+      state.home=null;state.lastDrag=elapsed;
+      if(state.quiet){
+        state.yaw+=across*.32;state.pan+=across*.32;state.tilt=clamp(state.tilt+(horizon?down*.08:0),lowest,highest);
+      }else{
+        // It glides to a stop after about the same distance.
+        state.velocity=clamp(state.velocity+across*1.12,-2.6,2.6);
+        state.lift=horizon?clamp(state.lift+down*.28,-.8,.8):0;
+      }
+      refresh();
+    },
+    reset(){if(flight===null&&!focus)goHome(true)},
     destroy(){
       glowAnimation?.cancel();sleigh.destroy();
       cancelAnimationFrame(frame);observer.disconnect();listeners.forEach(f=>f());
-      scene?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});renderer?.dispose();
+      scene?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});renderer?.dispose();horizon?.release();
     }
   };
 }
