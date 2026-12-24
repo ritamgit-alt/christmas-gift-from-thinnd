@@ -61,11 +61,11 @@ export function explosion(sprays,decorations,uniforms,solid,spiral){
       twigs=balls=null;
       return;
     }
-    // Every piece has come to rest by 3.65s. Reuse those buffers until recall.
+    // Every piece has come to rest by 3.9s. Reuse those buffers until recall.
     if(resting&&t<4.08)return;
-    resting=t>=3.65;
+    resting=t>=3.9;
     const sin=Math.sin(yaw),cos=Math.cos(yaw);
-    const density=1+.64*smooth(t,.06,.52)*(1-smooth(t,1.2,2.65));
+    const density=1+.43*smooth(t,.06,.52)*(1-smooth(t,1.2,2.65));
     for(let i=0;i<twigs.length;i++){
       base.fromArray(home,i*16).setPosition(0,0,0);
       fly(transform,twigs[i],t,sin,cos);
