@@ -42,6 +42,7 @@ export function createStage(root,fromDudu,onNote) {
     return best;
   }
   function fallback(){
+    root.classList.remove('impact');
     root.classList.add('still');
     canvas.style.display='none';
     renderer=null;
@@ -111,7 +112,12 @@ export function createStage(root,fromDudu,onNote) {
       b.style.width=px(Math.max(39,w*scale));
       b.style.height=px(Math.max(44,h*scale*1.26));
     });
-    paintNight(bg,width,height,dpr,ground,scale);
+    // Overscan just the cached landscape so the impact never exposes an edge.
+    const pad=20;
+    bg.style.inset=-pad+'px';
+    bg.style.width=width+2*pad+'px';
+    bg.style.height=height+2*pad+'px';
+    paintNight(bg,width+2*pad,height+2*pad,dpr,ground+pad,scale);
     fx.width=width*dpr;fx.height=height*dpr;
     ctx.setTransform(dpr,0,0,dpr,0,0);
     rescale();dirty=true;
@@ -221,6 +227,7 @@ export function createStage(root,fromDudu,onNote) {
         fir.burst.update(flight,state.yaw);
         if(flight>=duration){
           flight=null;
+          root.classList.remove('impact');
           scatterButton.disabled=false;
           rescale();
         }
@@ -311,6 +318,7 @@ export function createStage(root,fromDudu,onNote) {
       scatterButton.disabled=true;
       fir.burst.start();
       rescale();
+      root.classList.add('impact');
       refresh();
     },
     star(){

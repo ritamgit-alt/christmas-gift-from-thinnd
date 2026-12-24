@@ -59,11 +59,13 @@ function Card(){
     timer.current=setTimeout(()=>setNote(i),matchMedia('(prefers-reduced-motion: reduce)').matches?0:345);
   };
   return <main ref={root} tabIndex={-1} aria-labelledby="greeting">
-    <canvas id="village" aria-hidden="true"/>
-    <div id="moon" aria-hidden="true"/>
-    <div id="fallback" aria-hidden="true"/>
-    <canvas id="fir" aria-hidden="true"/>
-    <canvas id="flakes" aria-hidden="true"/>
+    <div className="scenery" aria-hidden="true">
+      <canvas id="village"/>
+      <div id="moon"/>
+      <div id="fallback"/>
+      <canvas id="fir"/>
+      <canvas id="flakes"/>
+    </div>
     <header>
       <h1 id="greeting">Merry Christmas</h1>
       <div className={'year'+(recipient?' named':'')}><i/>{recipient?'For '+recipient:'2026'}<i/></div>
