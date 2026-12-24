@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {buildFir} from './fir';
 import {parcels,giftSpecs} from './parcels';
-import {slots,palette,baseCount} from './ornaments';
+import {slots,palette,baseCount,tag} from './ornaments';
 import {duration} from './explosion';
 import {paintNight} from './night';
 import {finish,spread} from './prepare';
@@ -350,8 +350,8 @@ export function createStage(root,fromDudu,ready,tapped) {
       const at=locate(slot);
       if(!at)continue;
       const r=slots[slot].size*scale;
-      ctx.save();ctx.translate(at.sx+.36*r,at.sy+1.3*r);ctx.rotate(.2);
-      ctx.fillStyle='#fff0cd';ctx.fillRect(-.79*r,-1.14*r,1.58*r,2.28*r);
+      ctx.save();ctx.translate(at.sx+tag.x*r,at.sy-tag.y*r);ctx.rotate(-tag.tilt);
+      ctx.fillStyle='#f2f4f6';ctx.fillRect(-.5*tag.w*r,-.5*tag.h*r,tag.w*r,tag.h*r);
       ctx.restore();
     }
     ctx.fillStyle='#fffcf3';
