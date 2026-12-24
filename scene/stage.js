@@ -8,6 +8,7 @@ import {finish,spread} from './prepare';
 
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
 const ease=t=>1-(1-clamp(t))**3;
+const glide=t=>t<.5?4*t**3:1-4*(1-t)**3;
 const TAU=Math.PI*2;
 // Leave room for the largest kick (18px) on every moving layer.
 const pad=20;
@@ -115,8 +116,20 @@ export async function prepareStage(waiting){
   return {canvas,sky,world};
 }
 
+// Where a bauble comes to rest in a close-up. Its note hangs below it, or
+// beside it when the screen is too short.
+function closeUp({width,safeTop,h}){
+  const beside=h<430&&width>h*1.2;
+  const r=clamp(Math.min(width*.16,h*.085),beside?h*.17:26,72);
+  return {beside,r,
+    x:width*.5-(beside?165:0),
+    y:safeTop+(beside?h*.5:Math.max(r*1.35+12,h*(width/h<.79?.2:.27)))};
+}
+
 // `ready` holds canvases and a scene built ahead of time by prepareStage.
-export function createStage(root,fromDudu,ready) {
+// `tapped` gets the slot of a tapped bauble. Baubles only sparkle without it, or
+// when it returns false.
+export function createStage(root,fromDudu,ready,tapped) {
   let bg=root.querySelector('#village'),canvas=root.querySelector('#fir');
   const fx=root.querySelector('#flakes');
   if(ready?.world?.renderer.getContext().isContextLost())ready=null;
@@ -136,9 +149,9 @@ export function createStage(root,fromDudu,ready) {
     x:Math.random(),y:Math.random(),size:Math.random()**3,phase:Math.random()*TAU
   }));
   const scatterButton=root.querySelector('.scatter');
-  let flight=null,litAt=-10,litHeight=0,glowAnimation;
+  let noted=[],flight=null,litAt=-10,litHeight=0,glowAnimation;
   const keyName='fir-colours-v1-'+(fromDudu?'bubu':'public');
-  const placed=new Map();
+  let placed=new Map(),own=placed,taken=new Set(),shared=false,stale=false;
   try{
     const saved=JSON.parse(localStorage.getItem(keyName));
     if(Array.isArray(saved))for(const pair of saved){
@@ -148,16 +161,43 @@ export function createStage(root,fromDudu,ready) {
     }
   }catch{}
   const point=new T.Vector3();
+  let focus=null;
+  // Screen position of a bauble at rest, or null round the back of the tree.
+  function locate(slot){
+    point.copy(slots[slot].pos);
+    if(renderer)point.applyMatrix4(fir.tree.matrixWorld);
+    if(point.z<(renderer?fir.tree.position.z:0)-.01)return null;
+    return {
+      sx:width*.5+point.x*scale,
+      sy:ground-(3.35+(point.y-3.35-.1*(point.z-(renderer?0:.72)))/Math.sqrt(1.01))*scale
+    };
+  }
+  function baubleAt(x,y){
+    let found=null,nearest=Infinity;
+    for(const slot of slots.keys()){
+      if(slot>=baseCount&&!placed.has(slot))continue;
+      const at=locate(slot);
+      if(!at)continue;
+      const distance=Math.hypot(at.sx-x,at.sy-y);
+      if(distance<Math.max(17,slots[slot].size*scale*1.2)&&distance<nearest){nearest=distance;found=slot}
+    }
+    return found;
+  }
+  function decorate(){
+    // Pieces in the air keep their places. Catch up when they are back.
+    if(flight!==null){stale=true;return}
+    stale=false;
+    // The open note stands in for its own tag.
+    fir?.decorations.decorate(placed,noted.filter(slot=>!focus?.open||slot!==focus.slot));
+  }
   function place(color,x,y){
-    if(flight!==null)return false;
+    if(flight!==null||focus)return null;
     const auto=x===undefined;
     let best=null,score=Infinity;
-    for(const [slot,{pos}] of slots.entries()){
-      point.copy(pos);
-      if(renderer)point.applyMatrix4(fir.tree.matrixWorld);
-      if(point.z<(renderer?fir.tree.position.z:0)-.01)continue;
-      const sx=width*.5+point.x*scale;
-      const sy=ground-(3.35+(point.y-3.35-.1*(point.z-(renderer?0:.72)))/Math.sqrt(1.01))*scale;
+    for(const slot of slots.keys()){
+      const at=taken.has(slot)?null:locate(slot);
+      if(!at)continue;
+      const {sx,sy}=at;
       const distance=auto?Math.random():Math.hypot(sx-x,sy-y)/scale;
       if(!auto&&distance>.86)continue;
       // Favour a bare branch, but let a direct drop change an existing colour.
@@ -165,11 +205,11 @@ export function createStage(root,fromDudu,ready) {
       const cost=distance+(occupied?(auto?2:.21):0)+(placed.has(slot)&&auto?2:0);
       if(cost<score){score=cost;best={slot,sx,sy}}
     }
-    if(!best)return false;
+    if(!best)return null;
     const {slot,sx,sy}=best;
     placed.set(slot,color);
-    try{localStorage.setItem(keyName,JSON.stringify([...placed]))}catch{}
-    fir?.decorations.decorate(placed);
+    if(!shared)try{localStorage.setItem(keyName,JSON.stringify([...placed]))}catch{}
+    decorate();
     state.lastDrag=elapsed;state.velocity=0;
     litAt=elapsed;litHeight=slots[slot].pos.y;
     burst(sx,sy,26);
@@ -180,7 +220,7 @@ export function createStage(root,fromDudu,ready) {
         {duration:state.quiet?450:950,easing:'ease-out'});
     }
     refresh();
-    return true;
+    return slot;
   }
   function fallback(){
     root.classList.remove('impact');
@@ -194,7 +234,7 @@ export function createStage(root,fromDudu,ready) {
       const world=ready?ready.world:finish(buildWorld(canvas));
       if(!world)return fallback();
       ({renderer,scene,camera,fir,boxes}=world);
-      fir.decorations.decorate(placed);
+      decorate();
     } catch (e) {
       console.warn('Using the still winter scene',e);
       renderer?.dispose();
@@ -202,7 +242,41 @@ export function createStage(root,fromDudu,ready) {
     }
   }
   function rescale(){
-    pixelSize=frameWorld(canvas,renderer&&{renderer,camera,fir},view,flight!==null);
+    pixelSize=frameWorld(canvas,renderer&&{renderer,camera,fir},view,flight!==null||focus!==null);
+  }
+  function aim(){
+    const to=closeUp(view);
+    root.classList.toggle('beside',to.beside);
+    root.style.setProperty('--bauble-x',to.x+'px');
+    root.style.setProperty('--bauble-y',to.y+'px');
+    root.style.setProperty('--bauble-r',to.r+'px');
+    return to;
+  }
+  // Glide the camera between the whole tree and a single bauble. Returns the
+  // current magnification.
+  function zoomIn(dt){
+    const step=state.quiet||!renderer?1:dt/(focus.open?1.05:.8);
+    focus.k=clamp(focus.k+(focus.open?step:-step));
+    if(!focus.open&&focus.k===0){
+      focus=null;
+      rescale();
+      return 1;
+    }
+    if(!renderer)return 1;
+    const e=glide(focus.k),{pos,size}=slots[focus.slot];
+    // Turn the bauble to face the visitor, and leave the tree there afterwards.
+    if(focus.open)state.yaw=focus.from+focus.turn*e;
+    fir.tree.rotation.y=state.yaw;
+    fir.tree.updateMatrixWorld();
+    point.copy(pos).applyMatrix4(fir.tree.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+    const to=closeUp(view),facing=ground-3.35*scale;
+    const zoom=(to.r/(size*scale))**e,unit=scale*zoom;
+    const x=T.MathUtils.lerp(width*.5+scale*point.x,to.x,e);
+    const y=T.MathUtils.lerp(facing-scale*point.y,to.y,e);
+    camera.left=point.x-(x+pad)/unit;camera.right=camera.left+paddedWidth/unit;
+    camera.top=point.y+(y+pad)/unit;camera.bottom=camera.top-paddedHeight/unit;
+    camera.updateProjectionMatrix();
+    return zoom;
   }
   function resize(){
     if(!root.clientWidth||!root.clientHeight)return;
@@ -235,7 +309,7 @@ export function createStage(root,fromDudu,ready) {
     finish(paintSky(bg,view));
     fx.width=paddedWidth*dpr;fx.height=paddedHeight*dpr;
     ctx.setTransform(dpr,0,0,dpr,pad*dpr,pad*dpr);
-    rescale();dirty=true;
+    rescale();aim();dirty=true;
     if(!state.grab)render(0);
   }
   function burst(x,y,n=34){
@@ -272,6 +346,14 @@ export function createStage(root,fromDudu,ready) {
       ctx.fillStyle=tint;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
       ctx.fillStyle='#f6c55b';ctx.fillRect(x-.24*r,y-1.23*r,.48*r,.26*r);
     }
+    if(!renderer)for(const slot of noted){
+      const at=locate(slot);
+      if(!at)continue;
+      const r=slots[slot].size*scale;
+      ctx.save();ctx.translate(at.sx+.36*r,at.sy+1.3*r);ctx.rotate(.2);
+      ctx.fillStyle='#fff0cd';ctx.fillRect(-.79*r,-1.14*r,1.58*r,2.28*r);
+      ctx.restore();
+    }
     ctx.fillStyle='#fffcf3';
     const count=Math.min(580,Math.round(width*height/2300+83));
     for(let j=0;j<count;j++){
@@ -306,7 +388,8 @@ export function createStage(root,fromDudu,ready) {
   let slowFrames=0;
   function render(dt){
     const t=state.quiet?0:elapsed;
-    if(!state.grab&&!state.quiet&&flight===null){
+    const zoom=focus?zoomIn(dt):1;
+    if(!state.grab&&!state.quiet&&flight===null&&!focus){
       state.yaw+=state.velocity*dt;
       state.velocity*=Math.exp(-dt*3.5);
       if(elapsed-state.lastDrag>4)state.yaw+=.082*dt;
@@ -331,7 +414,7 @@ export function createStage(root,fromDudu,ready) {
       fir.tree.scale.setScalar(Math.max(.001,reveal));
       fir.tree.position.y=(1-reveal)*1.6;
       // Grow the lights with the tree or they merge into a white blob.
-      fir.uniforms.px.value=scale*pixelSize*reveal;
+      fir.uniforms.px.value=scale*pixelSize*reveal*zoom**.5;
       fir.star.scale.setScalar((.19+.81*intro)*(1+.022*Math.sin(2*t)+.32*flare));
       fir.uniforms.time.value=t;
       fir.uniforms.flash.value=flare*3;
@@ -339,7 +422,9 @@ export function createStage(root,fromDudu,ready) {
       fir.uniforms.litAge.value=state.quiet?10:elapsed-litAt;
       for(const b of boxes){
         const giftScale=fromDudu&&!state.quiet?ease((t-.71-Math.abs(b.x)*.094)/.48):1;
-        b.group.scale.setScalar(Math.max(.001,giftScale));
+        // A present in front of the close-up shrinks out of its way.
+        const aside=focus?.blocked.includes(b)?ease(focus.k/.6):0;
+        b.group.scale.setScalar(Math.max(.001,giftScale*(1-aside)));
         const age=elapsed-b.opened;
         const bump=state.quiet?0:Math.sin(clamp(age/.69)*Math.PI);
         b.lid.position.y=b.h*.836+bump*.51;b.lid.rotation.z=bump*.29;
@@ -351,6 +436,7 @@ export function createStage(root,fromDudu,ready) {
           root.classList.remove('impact');
           scatterButton.disabled=false;
           rescale();
+          if(stale)decorate();
         }
       }
       renderer.render(scene,camera);
@@ -383,7 +469,7 @@ export function createStage(root,fromDudu,ready) {
     if(!document.hidden){dirty=true;frame=requestAnimationFrame(draw)}
   }
   function down(e){
-    if(flight!==null||e.button!==0||state.grab||e.target.closest('button,dialog,aside,nav,form,footer'))return;
+    if(flight!==null||focus||e.button!==0||state.grab||e.target.closest('button,dialog,aside,nav,form,footer'))return;
     state.grab={x:e.clientX,ox:e.clientX,y:e.clientY,id:e.pointerId,time:e.timeStamp,moved:false};
     state.velocity=0;root.setPointerCapture(e.pointerId);
   }
@@ -398,7 +484,10 @@ export function createStage(root,fromDudu,ready) {
   function end(e){
     const g=state.grab;
     if(!g||g.id!==e.pointerId)return;
-    if(!g.moved&&e.type==='pointerup')burst(e.clientX,e.clientY);
+    if(!g.moved&&e.type==='pointerup'){
+      const slot=tapped?baubleAt(e.clientX,e.clientY):null;
+      if(slot===null||!tapped(slot))burst(e.clientX,e.clientY);
+    }
     if(e.timeStamp-g.time>100)state.velocity=0;
     state.grab=null;state.lastDrag=elapsed;
   }
@@ -413,8 +502,39 @@ export function createStage(root,fromDudu,ready) {
   resize();visibility();
   return {
     place,
+    // Hang everyone's baubles over this browser's own colours, with a tag on
+    // each one that carries a message.
+    show(items){
+      shared=true;
+      placed=new Map([...own,...items.map(i=>[i.slot,i.color])]);
+      taken=new Set(items.map(i=>i.slot));
+      noted=items.filter(i=>i.text).map(i=>i.slot);
+      decorate();refresh();
+    },
+    // Returns the bauble's colour, or null while the tree is in pieces.
+    focus(slot){
+      if(flight!==null||focus)return null;
+      const {pos,size,color}=slots[slot],from=state.yaw;
+      const turn=T.MathUtils.euclideanModulo(-Math.atan2(pos.x,pos.z)-from+Math.PI,TAU)-Math.PI;
+      // Facing the visitor puts a low bauble behind the presents. Compare heights
+      // on screen, where the camera's tilt raises whatever is further back.
+      const front=renderer?fir.tree.position.z+Math.hypot(pos.x,pos.z):0,low=pos.y-.1*front-1.3*size;
+      const blocked=boxes.filter(({x,z,w,h})=>Math.abs(x)<.65*w+1.3*size&&low<h+.28*w-.1*z);
+      focus={slot,from,turn,blocked,k:0,open:true};
+      state.velocity=0;state.grab=null;
+      root.classList.add('close-up');
+      decorate();rescale();refresh();
+      return placed.get(slot)??color;
+    },
+    leave(){
+      if(!focus?.open)return;
+      focus.open=false;
+      state.lastDrag=elapsed;
+      root.classList.remove('close-up');
+      decorate();refresh();
+    },
     scatter(){
-      if(state.quiet||!renderer||flight!==null)return;
+      if(state.quiet||!renderer||flight!==null||focus)return;
       state.velocity=0;
       flight=0;
       scatterButton.disabled=true;

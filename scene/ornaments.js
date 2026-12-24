@@ -31,6 +31,18 @@ function buildSlots(){
 }
 export const slots=buildSlots();
 
+// A paper gift tag, sized in bauble radii and hung clear of its neighbours.
+function paperTags(tree){
+  const outline=new T.Shape([[-.36,.86],[.36,.86],[.6,.56],[.6,-.86],[-.6,-.86],[-.6,.56]].map(p=>new T.Vector2(...p)));
+  outline.holes.push(new T.Path().absarc(0,.6,.11,0,2*Math.PI,true));
+  const tags=new T.InstancedMesh(new T.ShapeGeometry(outline,6),
+    new T.MeshLambertMaterial({color:0xfff0cd,emissive:0x8a7a5c,side:T.DoubleSide}),slots.length);
+  tags.frustumCulled=false;
+  tree.add(tags);
+  return tags;
+}
+const tagHang=new T.Matrix4().makeRotationZ(-.2).scale(new T.Vector3(1.32,1.32,1.32)).setPosition(.36,-1.3,1.75);
+
 export function ornaments(tree,gold){
   const glass=new T.ShaderMaterial({
     vertexShader:`varying vec3 N,C;
@@ -57,7 +69,8 @@ export function ornaments(tree,gold){
   const caps=new T.InstancedMesh(new T.CylinderGeometry(.235,.285,.37,10),gold,slots.length);
   for(const part of [balls,caps]){part.frustumCulled=false;tree.add(part)}
   const m=new T.Matrix4(),cap=new T.Matrix4(),offset=new T.Matrix4().makeTranslation(0,1.11,0),scale=new T.Vector3();
-  const active=[];
+  const active=[],turn=new T.Matrix4();
+  let tags=null,tagged=[];
   function position(flight){
     for(const [i,{pos,size}] of active.entries()){
       if(flight)flight(m,i);
@@ -65,20 +78,29 @@ export function ornaments(tree,gold){
       m.scale(scale.setScalar(size));
       balls.setMatrixAt(i,m);
       caps.setMatrixAt(i,cap.multiplyMatrices(m,offset));
+      // Tags face outwards from the trunk, whichever branch they hang on.
+      const tag=tagged.indexOf(i);
+      if(tag>=0)tags.setMatrixAt(tag,m.multiply(turn.makeRotationY(Math.atan2(pos.x,pos.z))).multiply(tagHang));
+    }
+    if(tags){
+      tags.count=tagged.length;
+      tags.instanceMatrix.needsUpdate=true;
     }
     for(const part of [balls,caps]){
       part.count=active.length;
       part.instanceMatrix.needsUpdate=true;
     }
   }
-  function decorate(placed){
-    active.length=0;
+  function decorate(placed,noted=[]){
+    active.length=0;tagged=[];
     slots.forEach((s,i)=>{
       if(i>=baseCount&&!placed.has(i))return;
+      if(noted.includes(i))tagged.push(active.length);
       balls.setColorAt(active.length,new T.Color(palette[placed.get(i)??s.color]));
       active.push(s);
     });
     balls.instanceColor.needsUpdate=true;
+    if(tagged.length)tags??=paperTags(tree);
     position();
   }
   decorate(new Map());
