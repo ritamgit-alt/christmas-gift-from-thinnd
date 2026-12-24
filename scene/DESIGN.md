@@ -38,7 +38,7 @@ A drag moves the visitor, not just the tree. Sideways, the forests, moon and nor
 
 `scene/horizon.js` draws the landscape on its own canvas with one small shader and one batch of points. The treetops and the curtains of light are rows of numbers indexed by compass direction, so there is no picture to stretch or seam to hide. The snow is a real hill: the shader works out where each line of sight meets it. It is nearly always moving, so it is drawn at up to 1.6 pixels per CSS pixel, and fewer if the device can't keep up. With reduced motion it holds still and is drawn at full sharpness.
 
-The light around the moon beats like a calm heart: two swells, then a rest, every 1.9 seconds. The disc itself keeps its size and brightness. The painted sky repeats the beat in CSS, and reduced motion turns both off.
+The light around the moon breathes. It swells for a little over two seconds and fades for three. The disc itself keeps its size and brightness. The painted sky does the same in CSS, and reduced motion turns both off.
 
 The fir and the presents have no perspective, so that a tap always lands on what is drawn. They tip half as far as the landscape, which keeps the undersides of the presents hidden and their fronts clear of the buttons. The presents don't go around with the tree, because each one has to stay within reach. Their buttons, the star's button and the white tags all follow the tilt. A close-up levels the camera first and puts the tilt back afterwards. The moon dims when it passes behind the greeting. Big snowflakes slide one way and small ones the other, as things in front of the tree and behind it would.
 

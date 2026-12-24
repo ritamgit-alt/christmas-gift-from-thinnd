@@ -21,7 +21,7 @@ One link. One very important question. Kisses. A star to tap. Then a whole 3D Ch
 **December 2026: the tree is a group chat now.**
 
 - 🎠 **Everything moves now.** Leave it alone and the tree, sky and hills glide round together, one lap every 75 seconds. Drag whenever you like. It waits 3 seconds, then carries on.
-- 🌕 **The moon has a heartbeat.** Its glow goes lub-dub, then rests. Very calm, very in love.
+- 🌕 **The moon breathes.** Its glow slowly swells and fades, in and out. Try matching it. Very calming.
 - 🌲 **Greener tree, brighter baubles.** Actual Christmas green, and the baubles look like glass sweets.
 - 🌌 **Look all the way round.** Drag and the whole night moves with you: forests, northern lights, the moon, everything. Pull down to float up over the snowy hill, push up to look at the sky.
 - 📱 **Phones and iPads got a proper tune-up.** Tap a white tag with your finger and it actually opens now. The keyboard stays out of the way of the card, and the tree comes back if you leave the page and return.
