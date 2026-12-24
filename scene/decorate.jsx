@@ -45,7 +45,10 @@ export function Decorate({stage,fromDudu,reader}){
     if(n){stage.current.focus(n.slot);setEdit(n);setTray(false);if(!large.matches)setMessages(false)}
   }
   useEffect(()=>{
-    reader.current=slot=>show(items.find(n=>n.slot===slot));
+    reader.current=slot=>{
+      const note=items.find(n=>n.slot===slot);
+      if(note||items.length<limit)show(note??{slot,color:slots[slot].color,text:''});
+    };
     stage.current.decorate(items);
   },[items]);
   useEffect(()=>{
@@ -117,7 +120,7 @@ export function Decorate({stage,fromDudu,reader}){
         <Icon type="message"/><span>Christmas messages</span><Icon type="down"/>
       </button>
       {messages&&<div className="list">
-        {items.length===0?<p>Hang a bauble to leave the first note.</p>:items.map(n=>
+        {items.length===0?<p>Tap a white tag or hang a bauble to leave a note.</p>:items.map(n=>
           <button key={n.slot} style={{'--ink':palette[n.color]}} onClick={()=>show(n)}>{n.text}</button>)}
       </div>}
     </aside>

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {buildFir} from './fir';
 import {parcels,giftSpecs} from './parcels';
-import {slots,palette} from './ornaments';
+import {slots,palette,swingTags} from './ornaments';
 import {paintNight} from './night';
 
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
@@ -15,7 +15,7 @@ export function createStage(root,fromDudu,onNote) {
   const state={yaw:0,velocity:0,quiet:motion.matches,lastDrag:-6,hit:-10,grab:null};
   let renderer,scene,camera,fir,boxes=[],frame,elapsed=0,prior=0;
   let width,height,scale,ground,dpr,pixelSize=1,dirty=true;
-  const particles=[],flakes=Array.from({length:320},()=>({
+  const particles=[],flakes=Array.from({length:580},()=>({
     x:Math.random(),y:Math.random(),size:Math.random()**3,phase:Math.random()*TAU
   }));
   let notes=[],exploded=-10,settle=0;
@@ -25,12 +25,13 @@ export function createStage(root,fromDudu,onNote) {
     let best=null,dist=kind==='read'?Math.max(18,scale*.32):Math.max(48,scale*.92);
     for(const [slot,{pos}] of slots.entries()){
       const hasNote=notes.some(n=>n.slot===slot);
-      if(kind==='read'?!hasNote:hasNote)continue;
+      const tagged=hasNote||(notes.length<10&&swingTags.has(slot));
+      if(kind==='read'?!tagged:hasNote)continue;
       point.copy(pos);
       if(renderer)point.applyMatrix4(fir.tree.matrixWorld);
-      if(point.z<-.01)continue;
+      if(point.z<(renderer?fir.tree.position.z:0)-.01)continue;
       const dx=width*.5+point.x*scale-x;
-      const dy=ground-(3.35+(point.y-3.35-.1*point.z)/Math.sqrt(1.01))*scale-y;
+      const dy=ground-(3.35+(point.y-3.35-.1*(point.z-(renderer?0:.72)))/Math.sqrt(1.01))*scale-y;
       const d=Math.hypot(dx,dy);
       if(d<dist){best=slot;dist=d}
     }
@@ -57,6 +58,8 @@ export function createStage(root,fromDudu,onNote) {
       rim.position.set(6,4,-3);
       scene.add(key,rim);
       fir=buildFir(scene,Math.min(innerWidth,innerHeight)<600);
+      // Set the broad skirt far enough back to clear the five parcel bows.
+      fir.tree.position.z=-.72;
       boxes=parcels(scene,fir);
     } catch (e) {
       console.warn('Using the still winter scene',e);
@@ -127,7 +130,7 @@ export function createStage(root,fromDudu,onNote) {
     if(!renderer)for(const {slot,color} of notes){
       const {pos,size}=slots[slot];
       if(pos.z<0)continue;
-      const x=width*.5+pos.x*scale,y=ground-(3.35+(pos.y-3.35-.1*pos.z)/Math.sqrt(1.01))*scale;
+      const x=width*.5+pos.x*scale,y=ground-(3.35+(pos.y-3.35-.1*(pos.z-.72))/Math.sqrt(1.01))*scale;
       const r=size*scale;
       const tint=ctx.createRadialGradient(x-.35*r,y-.45*r,0,x,y,r);
       tint.addColorStop(0,'white');tint.addColorStop(.21,palette[color]);tint.addColorStop(.78,palette[color]);tint.addColorStop(1,'#243047');
@@ -135,14 +138,14 @@ export function createStage(root,fromDudu,onNote) {
       ctx.fillStyle='#fffbec';ctx.fillRect(x-.3*r,y+.55*r,.6*r,.86*r);
     }
     ctx.fillStyle='#fffcf3';
-    const count=Math.min(320,Math.round(width*height/3760+68));
+    const count=Math.min(580,Math.round(width*height/2300+83));
     for(let j=0;j<count;j++){
       const f=flakes[j],s=f.size;
       const x=(width*f.x+Math.sin(elapsed*.37+f.phase)*18+elapsed*5)%(width+15);
       const y=(height*f.y+elapsed*(11+s*23))%(height+12)-6;
-      ctx.globalAlpha=(.28+s*.5)*(.87+Math.sin(f.phase+elapsed)*.13);
+      ctx.globalAlpha=(.41+s*.48)*(.87+Math.sin(f.phase+elapsed)*.13);
       if(s>.18){
-        const r=1+s*7.5;
+        const r=1.8+s*s*6.8;
         ctx.drawImage(flake,x-r,y-r,r*2,r*2);
       }else{
         ctx.beginPath();ctx.arc(x,y,.63+s*3,0,TAU);ctx.fill();
@@ -171,7 +174,7 @@ export function createStage(root,fromDudu,onNote) {
     if(!state.grab&&!state.quiet){
       state.yaw+=state.velocity*dt;
       state.velocity*=Math.exp(-dt*3.5);
-      if(elapsed-state.lastDrag>4)state.yaw+=.056*dt;
+      if(elapsed-state.lastDrag>4)state.yaw+=.082*dt;
     }
     if(renderer){
       const flare=state.quiet?0:Math.exp(-5*(elapsed-state.hit));
