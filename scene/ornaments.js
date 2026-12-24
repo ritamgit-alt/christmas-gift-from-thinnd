@@ -8,6 +8,7 @@ export const colors=['Red','Pink','Orange','Gold','Yellow','Green','Teal','Sky',
 export const baseCount=118;
 export const radius=t=>2.46*Math.pow(1-t,1.02);
 export const rad=y=>radius(Math.max(0,Math.min(.999,(y-.55)/5.73)))+.05;
+const touching=(o,pos,size)=>o.pos.distanceToSquared(pos)<(size+o.size+.007)**2;
 function buildSlots(){
   const slots=[],tau=2*Math.PI;
   let seed=427;
@@ -21,11 +22,23 @@ function buildSlots(){
     const r=rad(h)+(extra?.16:.022+rand()*.084);
     const pos=new T.Vector3(r*Math.sin(a),h,r*Math.cos(a));
     const size=extra?.17:.163+rand()*.03;
-    if(slots.some(o=>o.pos.distanceToSquared(pos)<(size+o.size+.007)**2))continue;
+    if(slots.some(o=>touching(o,pos,size)))continue;
     const options=h>3.74?[0,0,0,0,1,3,4,0,0,6,9,3,0,8]:[0,0,0,1,1,2,3,4,4,6,0,7,9,10,8,5];
     const color=options[Math.floor(rand()*options.length)];
     rand(); // Preserve the seed sequence for the original 118 ornaments.
     slots.push({pos,size,color});
+  }
+  // Under the lowest branches there is nothing for an extra bauble to rest on,
+  // so tuck those in as far as their neighbours allow. Doing it last keeps every
+  // spot's number the same.
+  for(const s of slots.slice(baseCount)){
+    const low=Math.min(1,Math.max(0,(1.15-s.pos.y)/.3)),r=Math.hypot(s.pos.x,s.pos.z);
+    for(let tuck=.17*low;tuck>.01;tuck-=.01){
+      const k=(r-tuck)/r,pos=new T.Vector3(s.pos.x*k,s.pos.y,s.pos.z*k);
+      if(slots.some(o=>o!==s&&touching(o,pos,s.size)))continue;
+      s.pos=pos;
+      break;
+    }
   }
   return slots;
 }
