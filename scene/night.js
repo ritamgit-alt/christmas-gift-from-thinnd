@@ -1,6 +1,6 @@
 // Cache the landscape between resizes. Hundreds of overlapping vertical
 // ribbons give the northern lights their folds without a full-screen shader.
-export function paintNight(canvas,w,h,dpr,ground,scale){
+export function* paintNight(canvas,w,h,dpr,ground,scale){
   canvas.width=w*dpr;canvas.height=h*dpr;
   const c=canvas.getContext('2d');
   c.setTransform(dpr,0,0,dpr,0,0);
@@ -34,14 +34,17 @@ export function paintNight(canvas,w,h,dpr,ground,scale){
         [0,'rgba('+ink+',0)'],[.55,'rgba('+ink+','+power*.47+')'],
         [.76,'rgba('+ink+','+power+')'],[1,'rgba('+ink+',0)']]);
       a.fillStyle=g;a.fillRect(i,0,1,veil.height);
+      if(i%64===63)yield;
     }
   }
   c.filter='blur('+Math.max(3,scale*.104)*dpr+'px)';
   c.drawImage(veil,0,0,w,h*.64);c.restore();
+  yield;
   for(let i=0;i<Math.floor(w*h/1900);i++){
     const x=random()*w,y=random()*h*.425,r=.23+random()**5*1.04;
     disk(x,y,r,'rgba(221,238,255,'+(.35+.6*random())+')');
   }
+  yield;
   // Ridges and the line of pines on the far shore.
   for(let row=0;row<3;row++){
     const base=h*(.357+row*.035),step=Math.max(5,scale*(.32-row*.056));
@@ -54,6 +57,7 @@ export function paintNight(canvas,w,h,dpr,ground,scale){
     c.lineTo(w+2,h);c.closePath();
     c.fillStyle=gradient(c.createLinearGradient(0,base,0,h),[[0,['#091125','#040816','#030610'][row]],[1,'#0c1226']]);c.fill();
   }
+  yield;
   function pool(x,y,rx,ry,colors){
     c.save();c.translate(x,y);c.scale(rx,ry);
     disk(0,0,1,gradient(c.createRadialGradient(0,0,0,0,0,1),colors));c.restore();

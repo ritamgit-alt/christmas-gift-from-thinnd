@@ -294,6 +294,8 @@ main {
   background: radial-gradient(ellipse at 50% 41%, #532e25 0%, #21192a 21%, #0c1931 45%, transparent 86%);
   transition: opacity 1.7s ease;
 }
+/* End on the tree page's own sky colour. */
+#fadeout.contract { background: #050e24; transition: background 1.7s ease; }
 #fadeout.contract::before {
   opacity: 0;
 }
@@ -1886,26 +1888,41 @@ window.startStarlight = function startStarlight(canvas, reduced, origin) {
 <script>
 /* Generated from letter.jsx. See source for the build command. */
 (()=>{const{useEffect:x,useLayoutEffect:p,useRef:u,useState:g}=React,d=matchMedia("(prefers-reduced-motion: reduce)"),G="index.html?to=Bubu&from=dudu",I={ask:"Dudu carrying a tiny Bubu bag",embrace:"Bubu and Dudu nuzzle each other as little hearts float up",hug:"Bubu and Dudu cuddling",kiss:"Bubu gives Dudu a kiss",bears:"Dudu kisses Bubu on the cheek",sad:"Dudu looks down at a letter",cry:"Dudu cries"},T=[{pose:"hug",text:"omg bubu\u2026 come here!",duration:3600,note:72},{pose:"kiss",text:"mwah mwah mwah",duration:3200,note:76},{pose:"bears",text:"one more\u2026 mwahhh",duration:3600,note:79}];function E(){return React.createElement("svg",{viewBox:"0 0 24 24",fill:"currentColor","aria-hidden":"true"},React.createElement("path",{d:"M12 22C9 19 1 14 1 8C1 1 9 0 12 6C15 0 23 1 23 8C23 14 15 20 12 22Z"}))}function H({music:t}){const[s,e]=g(!1);return p(()=>(t.current=window.makeChimes(e),t.current||e(null),()=>t.current?.destroy()),[]),s===null?null:React.createElement("button",{id:"music","aria-label":"Music box","aria-pressed":s,onClick:()=>t.current.toggle()},React.createElement("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"1.8",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true"},React.createElement("path",{d:"M9 17V5l11-2v12M9 9l11-2"}),React.createElement("ellipse",{cx:"6",cy:"18",rx:"3",ry:"2.5"}),React.createElement("ellipse",{cx:"17",cy:"16",rx:"3",ry:"2.5"})),s?"Pause music":"Play music")}function Q({pose:t,playing:s,finished:e}){const f=u(null),r=u(null);return p(()=>{if(!e)return r.current=window.createBears(f.current,t),()=>{r.current?.destroy(),r.current=null}},[t,e]),p(()=>{s?r.current?.play():r.current?.pause()},[t,s]),React.createElement("canvas",{ref:f,className:"clip "+t,role:"img","aria-label":I[t]})}function j(){return React.createElement(React.Fragment,null,React.createElement("em",null,"Bubu,")," ",React.createElement("span",null,"do you love ",React.createElement("em",{className:"underlined"},"Dudu?",React.createElement("svg",{viewBox:"0 0 140 14",fill:"none",stroke:"#cf5361",strokeWidth:"2.7",strokeLinecap:"round","aria-hidden":"true"},React.createElement("path",{d:"M2 10 Q51 -1 137 6 M54 10 Q83 6 115 10"})))))}
-// Fetch the tree during the star game, but keep the invitation in control
-// of the canvas, focus and music until its closing animation finishes.
+// Fetch and build the tree during the star game, but keep the invitation in
+// control of the page, focus and music until its closing animation finishes.
 const invitation=ReactDOM.createRoot(document.getElementById("root"));
-let preparedTree;
+let preparedTree, waitingForTree=false;
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function prepareTree(){
+  // Let the star and the heart finish arriving before building anything.
+  const settled=wait(1800);
   const css=document.createElement("link");
   css.rel="stylesheet";
   css.href="winter.css";
   css.media="not all";
   const script=document.createElement("script");
-  script.src="winter.js?story=1";
+  script.src="winter.js?story=2";
   script.dataset.story=new URL(G,location.href).search;
   const load=el=>new Promise((resolve,reject)=>{
     el.onload=resolve;
     el.onerror=reject;
     document.head.append(el);
   });
+  // The greeting's font is only requested once the stylesheet applies.
+  const font=document.createElement("link");
+  font.rel="preload";
+  font.as="font";
+  font.type="font/woff2";
+  font.crossOrigin="";
+  font.href="assets/great-vibes.woff2";
+  document.head.append(font);
   return Promise.all([load(css),load(script)]).then(()=>{
     if(typeof script.showTree!=="function")return null;
-    return ()=>{
+    // If this fails, showTree builds the scene itself.
+    const built=settled.then(()=>script.prepareTree?.(()=>waitingForTree))
+      .catch(error=>console.warn("Building the tree on arrival",error));
+    return async ()=>{
+      await Promise.race([built,wait(4000)]);
       invitation.unmount();
       document.getElementById("invitation-style").remove();
       css.media="all";
@@ -1916,12 +1933,13 @@ function prepareTree(){
   }).catch(()=>null);
 }
 function revealTree(){
+  waitingForTree=true;
   // Keep the separate tree URL as a fallback if a resource stalls.
   const timeout=setTimeout(()=>location.assign(G),6500);
   preparedTree.then(show=>{
     clearTimeout(timeout);
     if(!show)return location.assign(G);
-    show();
+    return show();
   }).catch(()=>location.assign(G));
 }
 function Y({music:t,origin:s}){const e=u(null),f=u(null),r=u(null),[a,N]=g(0),L=["Tap the star three times","Two more taps","One more tap","For Bubu, with love"];p(()=>{preparedTree=prepareTree();e.current=window.startStarlight(f.current,d,s);const stopWind=window.playGiftBreeze();const i=r.current;if(i.focus({preventScroll:!0}),s&&!d.matches){const o=i.getBoundingClientRect(),y=s.star.x-o.left-o.width/2,c=s.star.y-o.top-o.height/2;i.animate?.([{transform:"translate("+y+"px,"+c+"px) scale(.2)"},{transform:"none"}],{duration:1350,easing:"cubic-bezier(.36,.03,.19,1)"})}return()=>{stopWind?.();e.current?.destroy()}},[]),x(()=>{if(a!==3)return;const i=setTimeout(()=>{t.current?.stop(),revealTree()},d.matches?0:2400);function o(y){y.persisted&&window.location.reload()}return window.addEventListener("pageshow",o),()=>{clearTimeout(i),window.removeEventListener("pageshow",o)}},[a]);

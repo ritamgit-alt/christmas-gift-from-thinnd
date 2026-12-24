@@ -1,11 +1,13 @@
 import React, {useLayoutEffect,useRef,useState} from 'react';
+import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {giftSpecs} from './parcels';
 import {Decorate} from './decorate';
-import {createStage} from './stage';
+import {createStage,prepareStage} from './stage';
 import {musicBox} from './music';
 
-// The invitation loads this bundle early and mounts it after the third tap.
+// The invitation loads this bundle early, builds the scene during its star game
+// and mounts the card after the third tap.
 const invitationScript=document.currentScript?.hasAttribute('data-story')?document.currentScript:null;
 const params=new URLSearchParams(invitationScript?.dataset.story || location.search);
 const fromDudu=params.get('from')==='dudu';
@@ -68,7 +70,7 @@ function Card(){
   useLayoutEffect(()=>{
     if(invitationScript)root.current.focus({preventScroll:true});
     document.title=recipient?'Merry Christmas, '+recipient:'Merry Christmas 2026';
-    stage.current=createStage(root.current,fromDudu);
+    stage.current=createStage(root.current,fromDudu,ready);
     box.current=musicBox(setMusic);
     const keyboard=e=>{
       if(document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -121,8 +123,18 @@ function Card(){
     {note!==null&&<Wish message={note} close={()=>setNote(null)}/>}
   </main>
 }
+let ready=null,shown=false;
 function showTree(){
-  createRoot(document.getElementById('root')).render(<Card/>);
+  shown=true;
+  const card=createRoot(document.getElementById('root'));
+  // Mount in the same task that removes the invitation so no empty frame shows.
+  flushSync(()=>card.render(<Card/>));
 }
-if(invitationScript)invitationScript.showTree=showTree;
-else showTree();
+if(invitationScript){
+  invitationScript.showTree=showTree;
+  invitationScript.prepareTree=async waiting=>{
+    const stage=await prepareStage(waiting);
+    if(shown)stage.world?.renderer.forceContextLoss();
+    else ready=stage;
+  };
+}else showTree();

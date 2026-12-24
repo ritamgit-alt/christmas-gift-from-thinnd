@@ -47,10 +47,11 @@ export const giftSpecs=[
   [.94,2.87,1.04,.65,-.22,0xe72137]
 ];
 
-export function parcels(scene,fir) {
+export function* parcels(scene,fir) {
   const {material,gold,berry}=fir;
   const silk=material(0xffdea1,28,0xffcb71);
-  return giftSpecs.map(([x,z,w,h,ang,color],i)=>{
+  const boxes=[];
+  for(const [i,[x,z,w,h,ang,color]] of giftSpecs.entries()){
     const ribbon=[gold,gold,berry,silk,gold][i];
     const group=new T.Group(), lid=new T.Group();
     group.position.set(x,0,z);
@@ -86,6 +87,8 @@ export function parcels(scene,fir) {
     for(const d of dots)d.dispose();
     const shadow=new T.MeshBasicMaterial({color:0x1e1a3b,transparent:true,opacity:.27,depthWrite:false});
     add(group,new T.CircleGeometry(w*.83,28).rotateX(-Math.PI/2),shadow,0,-.006,.05);
-    return {group,lid,h,w,z,x,opened:-10};
-  });
+    boxes.push({group,lid,h,w,z,x,opened:-10});
+    yield;
+  }
+  return boxes;
 }
