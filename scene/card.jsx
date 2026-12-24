@@ -65,6 +65,13 @@ function Wish({message,close}){
     </article>
   </dialog>
 }
+// Hints at what the tree hides, without giving it away. Each is a pair of lines
+// that take turns with the name, because only one line fits above the star.
+const hints={
+  start:[fromDudu?'Psst, Bubu… I hid some magic in here.':'Psst… this tree is hiding secrets.','Start with the star.'],
+  wish:[fromDudu?'Make a wish, Bubu…':'Make a wish…','…then tap once more.'],
+  santa:['You found Santa!',fromDudu?'There are wishes in the gifts too.':'There are wishes in the gifts and white tags too.']
+};
 function Card(){
   const deck=useRef({remaining:[]}),taps=useRef(0);
   const [shower,setShower]=useState(0);
@@ -73,13 +80,25 @@ function Card(){
   // The shared baubles and messages belong to the public tree. Bubu's tree never
   // contacts the service and keeps its own ending.
   const [board,setBoard]=useState({status:'loading',items:[],left:0});
-  const [look,setLook]=useState(null),[toast,setToast]=useState('');
-  const notes=useRef(),latest=useRef(board),lookTimer=useRef(),toastTimer=useRef();
+  const [look,setLook]=useState(null),[toast,setToast]=useState(''),[hint,setHint]=useState('');
+  const notes=useRef(),latest=useRef(board),lookTimer=useRef(),toastTimer=useRef(),hintTimer=useRef();
   latest.current=board;
   const online=!fromDudu&&board.status==='online';
   function say(text){
     clearTimeout(toastTimer.current);setToast(text);
     toastTimer.current=setTimeout(()=>setToast(''),4200);
+  }
+  function whisper(lines,wait){
+    clearTimeout(hintTimer.current);setHint('');
+    hintTimer.current=setTimeout(()=>{
+      // Nobody would see it behind a card or in another tab, so try again shortly.
+      if(document.hidden||document.querySelector('dialog[open]'))return whisper(lines,1500);
+      const next=i=>{
+        setHint(lines[i]||'');
+        if(lines[i])hintTimer.current=setTimeout(()=>next(i+1),4000);
+      };
+      next(0);
+    },wait);
   }
   // Move in on a bauble, waiting briefly if the camera is still on its way back.
   function lookAt(slot,tries=7){
@@ -128,7 +147,8 @@ function Card(){
       if(e.key.toLowerCase()==='r')stage.current.reset();
     };
     window.addEventListener('keydown',keyboard);
-    return ()=>{clearTimeout(timer.current);clearTimeout(lookTimer.current);clearTimeout(toastTimer.current);notes.current?.close();stage.current.destroy();box.current.destroy();window.removeEventListener('keydown',keyboard)}
+    whisper(hints.start,3500);
+    return ()=>{clearTimeout(timer.current);clearTimeout(hintTimer.current);clearTimeout(lookTimer.current);clearTimeout(toastTimer.current);notes.current?.close();stage.current.destroy();box.current.destroy();window.removeEventListener('keydown',keyboard)}
   },[]);
   useLayoutEffect(()=>{
     if(fromDudu)return;
@@ -139,10 +159,18 @@ function Card(){
     // The star only rings while Santa is overhead.
     if(stage.current.star()){box.current.star(1);return}
     box.current.star(++taps.current);
-    if(taps.current===3)setShower(n=>n+1);
+    if(taps.current===3){
+      setShower(n=>n+1);
+      whisper(hints.wish,600);
+    }
     if(taps.current===4){
       taps.current=0;
-      stage.current.santa().then(trip=>trip?box.current.santa(trip):setShower(n=>n+1));
+      clearTimeout(hintTimer.current);setHint('');
+      stage.current.santa().then(trip=>{
+        if(!trip)return setShower(n=>n+1);
+        box.current.santa(trip);
+        whisper(hints.santa,(trip.still?7:trip.time+1)*1000);
+      });
     }
   }
   const open=i=>{
@@ -164,14 +192,17 @@ function Card(){
     </div>
     <header>
       <h1 id="greeting">Merry Christmas</h1>
-      <div className={'year'+(recipient?' named':'')}><i/>{recipient?'For '+recipient:'2026'}<i/></div>
+      <div className={'under'+(hint?' whispering':'')}>
+        <div className={'year'+(recipient?' named':'')}><i/>{recipient?'For '+recipient:'2026'}<i/></div>
+        <p className="hint" role="status">{hint&&<span key={hint}>{hint}</span>}</p>
+      </div>
     </header>
     <button className="music" aria-label={music?'Pause music':'Play music'} title={music?'Pause music':'Play music'} aria-pressed={music} onClick={()=>box.current.toggleAudio()}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {music?<path d="M9 5v14M15 5v14" strokeWidth="3"/>:<><path d="M9 17V6L20 3v12M9 10l11-3"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/></>}
       </svg>
     </button>
-    <button className="star-btn" title="Tap three times for shooting stars, then once more for a surprise" aria-label="Light up the star" aria-description="Tap three times for shooting stars, then once more for a surprise" onClick={lightStar}/>
+    <button className="star-btn" aria-label="Light up the star" aria-description="Tap three times for shooting stars, then once more for a surprise" onClick={lightStar}/>
     {giftSpecs.map((_,i)=><button key={i} className="present" aria-label={'Unwrap present '+(i+1)} onClick={()=>open(i)}/>)}
     {fromDudu?<Decorate stage={stage}/>:
       <Decorate stage={stage} hung={hung} loading={board.status==='loading'} left={online?board.left:undefined}

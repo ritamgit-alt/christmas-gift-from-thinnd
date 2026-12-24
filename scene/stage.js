@@ -410,6 +410,13 @@ export function createStage(root,fromDudu,ready,tapped) {
       burst(width*.5,ground-scale*6.61,46);
     }
     if(renderer){
+      // Bound the pixel cost when the device cannot sustain the initial resolution.
+      // Resizing empties the canvas, so do it before drawing or the tree blinks.
+      if(!state.quiet&&!state.grab)slowFrames=Math.max(0,slowFrames+(dt>.051?1:-1));
+      if(slowFrames>30 && pixelSize>1.1){
+        slowFrames=0;pixelSize=Math.max(1,pixelSize*.8);
+        renderer.setSize(canvas.clientWidth*pixelSize,canvas.clientHeight*pixelSize,false);
+      }
       const flare=state.quiet?0:Math.exp(-5*(elapsed-state.hit));
       fir.tree.rotation.y=state.yaw;
       fir.star.rotation.y=.27*Math.sin(.94*t);
@@ -453,12 +460,6 @@ export function createStage(root,fromDudu,ready,tapped) {
         }
       }
       renderer.render(scene,camera);
-      // Bound the pixel cost when the device cannot sustain the initial resolution.
-      if(!state.quiet&&!state.grab)slowFrames=Math.max(0,slowFrames+(dt>.051?1:-1));
-      if(slowFrames>30 && pixelSize>1.1){
-        slowFrames=0;pixelSize=Math.max(1,pixelSize*.8);
-        renderer.setSize(canvas.clientWidth*pixelSize,canvas.clientHeight*pixelSize,false);
-      }
     }
     snow(dt);dirty=false;
   }
