@@ -228,6 +228,119 @@ main {
   content: ""; height: 13px; width: 1px; background: currentColor;
   opacity: .28; position: absolute; left: 0;
 }
+/* The envelope beside Dudu holds a letter. It is drawn inside the big button
+   over Dudu, so its own button lies on top. */
+#stage, #open-letter { grid-area: 1 / 1; }
+#open-letter {
+  position: relative;
+  z-index: 2;
+  width: calc(var(--width) * .22);
+  aspect-ratio: 160 / 128;
+  translate: calc(var(--width) * -.39) 2%;
+  border-radius: 12px;
+}
+#open-letter span {
+  position: absolute;
+  left: 50%;
+  bottom: 94%;
+  translate: -50% 0;
+  rotate: -5deg;
+  padding: 4px 9px 5px;
+  border-radius: 4px;
+  background: #fff7df;
+  color: #a42541;
+  font-size: clamp(12px, 1.7dvh, 15px);
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow: 0 2px 7px #1c10334d;
+  transition: opacity .3s;
+}
+#open-letter.read span { opacity: 0; }
+#pictures:has(#open-letter:not(.read)) .envelope { animation: beckon 3.6s ease-in-out 1.4s infinite; }
+@keyframes beckon {
+  0%, 24%, 100% { rotate: none; translate: none; }
+  5% { rotate: -7deg; translate: 0 -7%; }
+  10% { rotate: 6deg; translate: 0 -8%; }
+  15% { rotate: -4deg; translate: 0 -4%; }
+  20% { rotate: 2deg; translate: none; }
+}
+#note {
+  margin: auto;
+  width: min(92vw, 420px);
+  max-width: none;
+  max-height: none;
+  border: none;
+  background: none;
+  overflow: visible;
+  color: #43263a;
+  text-align: left;
+}
+#note::backdrop { background: #0a1230c7; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+#note[open] { animation: unfold .55s cubic-bezier(.2, .9, .3, 1.08) both; }
+#note[open]::backdrop { animation: enterSky .35s ease both; }
+@keyframes unfold { from { opacity: 0; translate: -14vw 24vh; rotate: -9deg; scale: .3; } }
+#note .sheet {
+  max-height: min(86dvh, 860px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  outline-offset: -4px;
+  padding: 26px 24px 30px;
+  border-radius: 6px;
+  background: #fffaf0;
+  box-shadow: 0 26px 70px #02061e8c;
+}
+#note .photo {
+  position: relative;
+  width: 86%;
+  margin: 8px auto 26px;
+  padding: 9px 9px 30px;
+  background: #fff;
+  rotate: -2deg;
+  box-shadow: 0 1px 2px #43263a33, 0 9px 22px -7px #43263a80;
+}
+#note .photo::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -13px;
+  width: 92px;
+  height: 25px;
+  translate: -50% 0;
+  rotate: 2deg;
+  background: repeating-linear-gradient(115deg, #db4557c9 0 9px, #f7dfd3d9 9px 18px);
+}
+#note img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 987; background: #ecdcd2; }
+#note h2 { font: 600 clamp(20px, 5.6vw, 25px)/1.25 Georgia, "Times New Roman", serif; letter-spacing: -.015em; color: #a42541; }
+#note p { white-space: pre-line; margin-top: 1.05em; font: 400 17px/1.6 Georgia, "Times New Roman", serif; }
+#note .shut {
+  position: absolute;
+  z-index: 1;
+  top: -14px;
+  right: -8px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #a42541;
+  color: #fff9ef;
+  box-shadow: 0 3px 12px #02061e66;
+}
+#note .shut svg { width: 18px; }
+#note .shut:focus-visible { outline-color: #ffe3a3; outline-offset: 3px; }
+/* The photo sits beside the words when there is room. */
+@media (min-width: 760px) and (min-aspect-ratio: 1/1) {
+  #note { width: min(90vw, 900px); }
+  #note .sheet { display: grid; grid-template-columns: 46% 1fr; column-gap: 38px; align-items: center; padding: 36px 40px 40px 34px; }
+  #note .photo { width: 100%; margin: 0; }
+}
+@media (min-width: 560px) and (max-height: 550px) {
+  #note { width: min(88vw, 780px); }
+  #note .sheet { display: grid; grid-template-columns: 42% 1fr; column-gap: 26px; align-items: start; padding: 26px 26px 22px; }
+  #note .photo { width: 100%; margin: 6px 0 0; position: sticky; top: 6px; }
+  #note p { font-size: 16px; }
+}
 /* The story's own copy. The tree page brings another in winter.css. */
 #credit {
   position: fixed;
@@ -260,7 +373,7 @@ main {
 #fadeout.contract ~ #music { visibility: hidden; }
 @media (hover:hover) {
   #stage:enabled:hover .parcel { transform: translateY(-7%) rotate(5deg); }
-  #stage:enabled:hover .envelope { transform: translateY(-5%) rotate(-7deg); }
+  #pictures:has(#open-letter:hover) .envelope { transform: translateY(-5%) rotate(-7deg); }
   .btn:hover, .round:hover { transform: translateY(-2px); }
   .primary:hover { background: #c43250; }
   .round:hover, .no:hover { background: #fffdfb; }
@@ -466,7 +579,7 @@ window.treeOnly=(()=>{
   }
   // Refreshing the end of the story plays it again.
   if(fromStory&&performance.getEntriesByType("navigation")[0]?.type==="reload")
-    location.replace(location.pathname);
+    location.replace(location.pathname+location.hash);
   document.getElementById("invitation-style").remove();
   document.documentElement.style.background="#050e24";
   document.documentElement.classList.toggle("arrival",fromStory);
@@ -2010,12 +2123,12 @@ function prepareTree(){
 function revealTree(){
   waitingForTree=true;
   // Keep the separate tree URL as a fallback if a resource stalls.
-  const timeout=setTimeout(()=>location.assign(G),6500);
+  const timeout=setTimeout(()=>location.assign(G+location.hash),6500);
   preparedTree.then(show=>{
     clearTimeout(timeout);
-    if(!show)return location.assign(G);
+    if(!show)return location.assign(G+location.hash);
     return show();
-  }).catch(()=>location.assign(G));
+  }).catch(()=>location.assign(G+location.hash));
 }
 function Y({music:t,origin:s}){const e=u(null),f=u(null),r=u(null),[a,N]=g(0),L=["Tap the star three times","Two more taps","One more tap","For Bubu, with love"];p(()=>{preparedTree=prepareTree();e.current=window.startStarlight(f.current,d,s);const stopWind=window.playGiftBreeze();const i=r.current;if(i.focus({preventScroll:!0}),s&&!d.matches){const o=i.getBoundingClientRect(),y=s.star.x-o.left-o.width/2,c=s.star.y-o.top-o.height/2;i.animate?.([{transform:"translate("+y+"px,"+c+"px) scale(.2)"},{transform:"none"}],{duration:1350,easing:"cubic-bezier(.36,.03,.19,1)"})}return()=>{stopWind?.();e.current?.destroy()}},[]),x(()=>{if(a!==3)return;const i=setTimeout(()=>{t.current?.stop(),revealTree()},d.matches?0:2400);function o(y){y.persisted&&window.location.reload()}return window.addEventListener("pageshow",o),()=>{clearTimeout(i),window.removeEventListener("pageshow",o)}},[a]);
 // One click covers touch, mouse, and keyboard activation without double firing.
@@ -2023,7 +2136,53 @@ function Y({music:t,origin:s}){const e=u(null),f=u(null),r=u(null),[a,N]=g(0),L=
 function feedback(event){
   if (a < 3) window.giftTap(r.current.contains(event.target) ? a + 1 : 0);
 }
-function v(){a>=3||(e.current?.tap(a+1),N(a+1),d.matches||r.current.animate?.([{scale:1},{scale:1.24,offset:.3},{scale:1}],{duration:460}))}return React.createElement("section",{id:"fadeout",onClickCapture:feedback,className:a===3?"contract":"","aria-label":"Your Christmas gift"},React.createElement("canvas",{id:"constellation",ref:f,"aria-hidden":"true"}),React.createElement("div",{className:"handoff-content"},React.createElement("button",{ref:r,id:"handoff-star",className:"handoff-star-wrap",disabled:a===3,"aria-label":"Tap the glowing star to open your Christmas gift","aria-describedby":"handoff-hint",onClick:v},React.createElement("svg",{className:"handoff-star",viewBox:"0 0 100 100","aria-hidden":"true"},React.createElement("path",{fill:"#fff0b2",stroke:"#fff4cc",strokeLinejoin:"round",strokeWidth:"2",d:"M50 3L64 33 97 38 73 61 79 94 50 78 21 94 27 61 3 38 36 33Z"}),React.createElement("path",{fill:"#ffc261",d:"M50 3L64 33 50 52ZM97 38L73 61 50 52ZM79 94L50 78 50 52ZM21 94L27 61 50 52ZM3 38L36 33 50 52Z"}),React.createElement("path",{fill:"#ffe59e",d:"M50 52L73 61 79 94ZM50 52L27 61 3 38Z"}),React.createElement("path",{fill:"#fffbda",d:"M50 52L36 33 50 3ZM50 52L64 33 97 38Z"}))),React.createElement("div",{className:"handoff-copy"},React.createElement("h1",{className:"handoff-title"},"A Christmas gift for you"),React.createElement("div",{className:"handoff-sub",id:"handoff-hint","aria-live":"polite"},L[a]),React.createElement("div",{className:"progress","aria-hidden":"true"},[1,2,3].map(i=>React.createElement("i",{key:i,className:a>=i?"lit":""}))))))}function A(){const[t,s]=g(d.matches),[e,f]=g("ask"),[r,a]=g(!1),[N,L]=g(!1),[v,i]=g(d.matches),[o,y]=g(!document.hidden),[c,V]=g(null),D=u(null),C=u(null),P=u(null),M=u(null),k=u(null),B=u(null),S=u(!0),l=T[e],b=e==="sad",w=l?.pose||(b?N?"cry":"sad":r?"embrace":"ask"),W=e===T.length-1?"Open your gift":"Next";p(()=>{k.current=window.makeWinterScene(D.current,d);const n=()=>{s(d.matches),d.matches&&i(!0)},m=()=>y(!document.hidden);return d.addEventListener("change",n),document.addEventListener("visibilitychange",m),()=>{k.current?.destroy(),d.removeEventListener("change",n),document.removeEventListener("visibilitychange",m)}},[]),x(()=>{c&&(k.current?.destroy(),D.current.inert=!0)},[c]),p(()=>{if(S.current){S.current=!1;return}(e==="ask"||b||e===0)&&M.current?.focus({preventScroll:!0}),l&&(k.current?.burst(C.current.getBoundingClientRect()),B.current?.play(l.note))},[e]),x(()=>{if(!r)return;const n=window.bearCels.embrace.frames.reduce((h,z)=>h+z[1],0),m=setTimeout(()=>a(!1),4*n);return()=>clearTimeout(m)},[r]);
+function v(){a>=3||(e.current?.tap(a+1),N(a+1),d.matches||r.current.animate?.([{scale:1},{scale:1.24,offset:.3},{scale:1}],{duration:460}))}return React.createElement("section",{id:"fadeout",onClickCapture:feedback,className:a===3?"contract":"","aria-label":"Your Christmas gift"},React.createElement("canvas",{id:"constellation",ref:f,"aria-hidden":"true"}),React.createElement("div",{className:"handoff-content"},React.createElement("button",{ref:r,id:"handoff-star",className:"handoff-star-wrap",disabled:a===3,"aria-label":"Tap the glowing star to open your Christmas gift","aria-describedby":"handoff-hint",onClick:v},React.createElement("svg",{className:"handoff-star",viewBox:"0 0 100 100","aria-hidden":"true"},React.createElement("path",{fill:"#fff0b2",stroke:"#fff4cc",strokeLinejoin:"round",strokeWidth:"2",d:"M50 3L64 33 97 38 73 61 79 94 50 78 21 94 27 61 3 38 36 33Z"}),React.createElement("path",{fill:"#ffc261",d:"M50 3L64 33 50 52ZM97 38L73 61 50 52ZM79 94L50 78 50 52ZM21 94L27 61 50 52ZM3 38L36 33 50 52Z"}),React.createElement("path",{fill:"#ffe59e",d:"M50 52L73 61 79 94ZM50 52L27 61 3 38Z"}),React.createElement("path",{fill:"#fffbda",d:"M50 52L36 33 50 3ZM50 52L64 33 97 38Z"}))),React.createElement("div",{className:"handoff-copy"},React.createElement("h1",{className:"handoff-title"},"A Christmas gift for you"),React.createElement("div",{className:"handoff-sub",id:"handoff-hint","aria-live":"polite"},L[a]),React.createElement("div",{className:"progress","aria-hidden":"true"},[1,2,3].map(i=>React.createElement("i",{key:i,className:a>=i?"lit":""}))))))}// The letter in the envelope. assets/letter.bin is locked with AES-GCM and its
+// key is only in the link sent to Bubu (#letter=...), which browsers don't pass
+// on to the server. Without the key the envelope is just a picture. Inside:
+// a 12-byte nonce, then a 4-byte length, the words as JSON, and the photo.
+async function openSeal(){
+  const secret=new URLSearchParams(location.hash.slice(1)).get("letter");
+  if(!secret||!window.crypto?.subtle)return null;
+  const raw=Uint8Array.from(atob(secret.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+  const [key,sealed]=await Promise.all([
+    crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]),
+    fetch("assets/letter.bin").then(r=>r.ok?r.arrayBuffer():Promise.reject(new Error(r.status)))
+  ]);
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:sealed.slice(0,12)},key,sealed.slice(12));
+  const end=4+new DataView(plain).getUint32(0);
+  const words=JSON.parse(new TextDecoder().decode(plain.slice(4,end)));
+  const photo=URL.createObjectURL(new Blob([plain.slice(end)],{type:"image/webp"}));
+  return {...words,photo};
+}
+const unsealed=window.treeOnly?null:openSeal().catch(error=>{console.warn("The letter stays closed",error);return null});
+function Note(){
+  const [letter,setLetter]=g(null);
+  x(()=>{let here=true;unsealed.then(found=>here&&setLetter(found));return()=>{here=false}},[]);
+  return letter&&React.createElement(Letter,{letter});
+}
+function Letter({letter}){
+  const h=React.createElement,note=u(null),sheet=u(null),photo=u(null),[read,setRead]=g(false);
+  // Unpack the photo early, or it can appear a moment after the letter does.
+  x(()=>{photo.current.decode?.().catch(()=>{})},[]);
+  function open(){
+    note.current.showModal();
+    sheet.current.scrollTop=0;
+    sheet.current.focus({preventScroll:true});
+    setRead(true);
+    const rustle=new Audio("assets/sounds/paper.mp3");
+    rustle.volume=.6;
+    rustle.play().catch(()=>{});
+  }
+  const shut=()=>note.current.close();
+  return h(React.Fragment,null,
+    h("button",{id:"open-letter",type:"button",className:read?"read":"","aria-label":"Open Dudu\u2019s letter",onClick:open},h("span",{"aria-hidden":"true"},"open me")),
+    h("dialog",{id:"note",ref:note,"aria-labelledby":"note-title",onClick:event=>{if(event.target===note.current)shut()}},
+      h("button",{className:"shut",type:"button","aria-label":"Close the letter",onClick:shut},h("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.6,strokeLinecap:"round","aria-hidden":"true"},h("path",{d:"M5 5L19 19M19 5L5 19"}))),
+      h("div",{className:"sheet",ref:sheet,tabIndex:0},
+        h("div",{className:"photo"},h("img",{ref:photo,decoding:"sync",src:letter.photo,width:1200,height:987,alt:letter.alt,draggable:"false"})),
+        h("div",null,h("h2",{id:"note-title"},letter.title),letter.lines.map((line,i)=>h("p",{key:i},line))))));
+}
+function A(){const[t,s]=g(d.matches),[e,f]=g("ask"),[r,a]=g(!1),[N,L]=g(!1),[v,i]=g(d.matches),[o,y]=g(!document.hidden),[c,V]=g(null),D=u(null),C=u(null),P=u(null),M=u(null),k=u(null),B=u(null),S=u(!0),l=T[e],b=e==="sad",w=l?.pose||(b?N?"cry":"sad":r?"embrace":"ask"),W=e===T.length-1?"Open your gift":"Next";p(()=>{k.current=window.makeWinterScene(D.current,d);const n=()=>{s(d.matches),d.matches&&i(!0)},m=()=>y(!document.hidden);return d.addEventListener("change",n),document.addEventListener("visibilitychange",m),()=>{k.current?.destroy(),d.removeEventListener("change",n),document.removeEventListener("visibilitychange",m)}},[]),x(()=>{c&&(k.current?.destroy(),D.current.inert=!0)},[c]),p(()=>{if(S.current){S.current=!1;return}(e==="ask"||b||e===0)&&M.current?.focus({preventScroll:!0}),l&&(k.current?.burst(C.current.getBoundingClientRect()),B.current?.play(l.note))},[e]),x(()=>{if(!r)return;const n=window.bearCels.embrace.frames.reduce((h,z)=>h+z[1],0),m=setTimeout(()=>a(!1),4*n);return()=>clearTimeout(m)},[r]);
 // Pause the tear scene clock alongside the canvas and its audio when hidden.
 const tearRemaining=u(3800);
 p(()=>{
@@ -2040,7 +2199,7 @@ p(()=>{
     clearTimeout(timer);
     if(!finished)tearRemaining.current=Math.max(0,tearRemaining.current-(performance.now()-start));
   };
-},[b,N,t,o]);function Z(){if(e<T.length-1)return f(e+1);const n=P.current.getBoundingClientRect(),m={x:n.left+n.width/2,y:n.top+n.height/3},h=C.current.getBoundingClientRect();V({star:m,sparks:[m,{x:h.left,y:h.bottom},{x:h.right,y:h.bottom},{x:h.left+h.width/2,y:h.top}]})}x(()=>{if(!l||v||!o||c)return;const n=setTimeout(Z,l.duration);return()=>clearTimeout(n)},[e,v,o,c]);function R(n){a(!1),L(!1),i(t),f(n)}function O(){if(l)return Z();a(n=>!n),k.current?.burst(C.current.getBoundingClientRect()),B.current?.play(84)}return React.createElement("main",{className:c?"opening":""},React.createElement("div",{ref:D,id:"scene"},React.createElement("canvas",{id:"village","aria-hidden":"true"}),React.createElement("img",{id:"caption",src:"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgMjk1IDYxIj4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmUwYjYiIHN0cm9rZS13aWR0aD0iMi41NSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2IDYpIHJvdGF0ZSgtMiAxNDkgMjIpIj4KICAgIDwhLS0gV2l0aCAtLT4KICAgIDxwYXRoIGQ9Ik0xIDIyUS0zIDE1IDcgMTFRMTIgMTAgOSAyM0M0IDQ4IDEzIDQwIDIzIDE2QzE3IDU4IDM4IDI5IDM4IDdDMzggMSAzMiA2IDM1IDE1UTM3IDIzIDQ3IDIwIi8+CiAgICA8cGF0aCBkPSJNNDcgMjBDNDUgMjYgMzggNDUgNTYgMjZNNDkgMTNsMSAtMk02NSA2UTQ1IDU3IDcwIDI3TTUyIDIwTDczIDE1TTY4IDM1UTgyIC01IDg1IDNDODggMTEgNzYgMjEgNzMgMjZRODYgMTEgODQgMjZRODAgNDEgOTYgMjQiLz4KICAgIDwhLS0gbG92ZSAtLT4KICAgIDxwYXRoIGQ9Ik0xMDIgMjlDMTEwIDIxIDEyMiAxIDExNSAzQzEwNyA2IDkzIDU1IDExOSAyN0MxMTIgNDAgMTMyIDM0IDEzMCAyMUMxMzAgMTQgMTE2IDIyIDExOSAyOE0xMjQgMjBRMTI1IDI4IDEzOSAyMFExMzQgNDggMTQ5IDIwQzE1MSAxNCAxNDMgMjYgMTU4IDI0TTE1OCAyOEMxNzIgMjIgMTY0IDEzIDE1OCAyM0MxNTEgMzYgMTYyIDM4IDE3NSAyNU0xNzYgMzFMMTcxIDM5Ii8+CiAgICA8IS0tIER1ZHUgLS0+CiAgICA8cGF0aCBkPSJNMTk3IDlRMTkzIDIwIDE4OSAzNk0xODMgMjBDMTc1IDkgMjE5IC02IDIxNiAxMkMyMTQgMjggMTg0IDQ1IDE4NSAzMlExODUgMjkgMTk1IDI4Ii8+CiAgICA8cGF0aCBpZD0idSIgZD0iTTIxOCAyMVEyMDkgNDcgMjI5IDIwUTIyMiA0MyAyMzggMjYiLz4KICAgIDxwYXRoIGQ9Ik0yNDggMjNRMjQ1IDEzIDIzNyAyNUMyMzAgMzkgMjQ4IDM1IDI1NyA0UTI0MCA1MSAyNjIgMjQiLz4KICAgIDx1c2UgeGxpbms6aHJlZj0iI3UiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQ0IC0xKSIvPgogICAgPHBhdGggc3Ryb2tlLXdpZHRoPSIxLjU1IiBkPSJNMTgyIDQ2UTIxMSAzOCAyNjUgNDAiLz4KICA8L2c+Cjwvc3ZnPgo=",alt:"With love, Dudu",draggable:"false"}),React.createElement("div",{id:"pictures"},React.createElement("button",{id:"stage",ref:C,className:w==="ask"?"waiting":void 0,disabled:b,onClick:O,title:w==="ask"?"Give Dudu a hug":void 0,"aria-label":b?void 0:l?I[w]+". "+W:r?"Back to Dudu":"Give Dudu a hug"},React.createElement(Q,{pose:w,playing:o&&!t&&(!l||!v)&&!c,finished:!!c}),w==="ask"&&React.createElement("span",{className:"valentine","aria-hidden":"true"},React.createElement(E,null),React.createElement(E,null)),React.createElement("img",{className:"envelope",src:"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAgMTI4IiBmaWxsPSJub25lIiBzdHJva2U9IiM1NzMyMzkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIzIj4KICA8IS0tIEEgc3ByaWcgb2YgcGluZSB0dWNrZWQgYmVoaW5kIGEgbGV0dGVyIC0tPgogIDxnIHRyYW5zZm9ybT0icm90YXRlKC0xMCA3NiA5MCkiPgogICAgPHBhdGggZD0iTTc1IDkxUTI2IDg5IDYgNTRRMTkgNTQgMjggNTlMMjAgNDJRMzcgNDQgNDcgNTlMNDYgNDRRNjggNTEgNzUgOTFaIiBmaWxsPSIjNDM4Mzc3Ii8+CiAgICA8cGF0aCBkPSJNNzAgODdRNTIgNzIgMjQgNjFNNDYgNzFMNDEgNThNNTYgNzdMMzQgNzYiIHN0cm9rZT0iIzE5NGU1MCIgc3Ryb2tlLXdpZHRoPSIyLjQiLz4KICAgIDxwYXRoIGQ9Ik03MiA3NVE0MiA1NSA1OCAxNkw2OSAzMVE2NiAyMCA3MyA3UTg3IDE4IDg2IDMxTDk3IDIwUTEwNSA1MiA3MiA3NVoiIGZpbGw9IiM2MjllODYiLz4KICAgIDxwYXRoIGQ9Ik03MyA4MEw3NyAyNU03NSA0N0w2NiAzNE03NSA1M0w4OCAzOSIgc3Ryb2tlPSIjMTk0ZTUwIiBzdHJva2Utd2lkdGg9IjIuNCIvPgogICAgPHBhdGggZD0iTTcyIDczUTgzIDQwIDEyMiAzOUwxMTcgNTFMMTQxIDQ5UTEzMyA3NyA3MiA3M1oiIGZpbGw9IiMzYzgwNzMiLz4KICAgIDxwYXRoIGQ9Ik03NyA3MkwxMjIgNTRNMTAwIDYzTDEwOCA1MSIgc3Ryb2tlPSIjMTk0ZTUwIiBzdHJva2Utd2lkdGg9IjIuNCIvPgogICAgPGcgZmlsbD0iI2UyNGY1NSI+CiAgICAgIDxjaXJjbGUgY3g9IjYwIiBjeT0iNTAiIHI9IjEwIi8+PGNpcmNsZSBjeD0iNzkiIGN5PSI0OSIgcj0iOSIvPjxjaXJjbGUgY3g9IjcwIiBjeT0iNjIiIHI9IjExIi8+CiAgICA8L2c+CiAgICA8cGF0aCBkPSJNNTYgNDdsMi0xTTc2IDQ2bDEtMU02NiA1OWwyLTEiIHN0cm9rZT0iI2ZmZDRjMCIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPC9nPgogIDxnIHRyYW5zZm9ybT0icm90YXRlKDEwIDk4IDg4KSI+CiAgICA8cmVjdCB4PSI0MSIgeT0iNTIiIHdpZHRoPSIxMDkiIGhlaWdodD0iNjUiIHJ4PSI2IiBmaWxsPSIjZmZmM2QzIi8+CiAgICA8cGF0aCBkPSJNNDIgMTExTDg4IDc4UTk1IDc0IDEwMyA3OEwxNDkgMTEyIiBmaWxsPSIjZmZlNWJmIiBzdHJva2U9IiNiYTgzNjYiIHN0cm9rZS13aWR0aD0iMi4zIi8+CiAgICA8cGF0aCBkPSJNNDQgNTVMODkgODdROTYgOTIgMTAzIDg3TDE0OCA1NSIgZmlsbD0iI2ZmZjdkZiIgc3Ryb2tlPSIjODY1MzQ3IiBzdHJva2Utd2lkdGg9IjIuNSIvPgogICAgPHBhdGggZD0iTTk1IDk2QzkxIDkxIDc3IDg2IDgyIDc3UTg4IDY5IDk2IDc3QzEwMyA2OCAxMTUgNzcgMTA4IDg1UTEwNCA5MCA5NSA5NloiIGZpbGw9IiNkYjQ1NTciIHN0cm9rZS13aWR0aD0iMi41Ii8+CiAgICA8cGF0aCBkPSJNODcgODBsMi0yIiBzdHJva2U9IiNmZmI1YTMiLz4KICA8L2c+Cjwvc3ZnPgo=",alt:"",draggable:"false"}),React.createElement("img",{ref:P,className:"parcel",src:"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDMgMTM5IiBmaWxsPSJub25lIiBzdHJva2U9IiM1NDJmMzciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIzLjMiPgogIDxnIHRyYW5zZm9ybT0icm90YXRlKC01IDc0IDgwKSI+CiAgICA8cGF0aCBkPSJNMjUgNjdIMTIzVjEyNVExMjMgMTMxIDExNyAxMzFIMzBRMjUgMTMxIDI1IDEyNVoiIGZpbGw9IiNkODQ0NTIiLz4KICAgIDxwYXRoIGQ9Ik0yNyA2N0gxMjFWODhMMjcgODNaIiBmaWxsPSIjYjUzMjQzIiBzdHJva2U9Im5vbmUiLz4KICAgIDxwYXRoIGQ9Ik0yNSA3M1YxMjRRMjUgMTMxIDMxIDEzMUgxMTdRMTIzIDEzMSAxMjMgMTI2VjczIi8+CiAgICA8cGF0aCBkPSJNNjAgNzNIODVWMTMxSDYwWiIgZmlsbD0iI2ZmYmI2MyIvPgogICAgPHBhdGggZD0iTTY1IDgxVjEyNSIgc3Ryb2tlPSIjZmZkZjkxIiBzdHJva2Utd2lkdGg9IjQiLz4KICAgIDxwYXRoIGQ9Ik0zMyA5NXY0TTExMiA5OHYyTTQ2IDExNnYyTTk3IDExOHYxIiBzdHJva2U9IiNmZjllODYiIHN0cm9rZS13aWR0aD0iNSIvPgogICAgPHBhdGggZD0iTTY4IDU3UTMxIDUxIDIwIDM0QzQgOCAzOSA1IDU0IDIyUTY3IDM2IDczIDUyUTg1IDggMTEyIDEzQzE0NiAxOCAxMjYgNTUgNzMgNTdaIiBmaWxsPSIjZmZjMTVkIi8+CiAgICA8cGF0aCBkPSJNNjIgNTBRMjcgNDYgMjggMzFRMzUgMTYgNjIgNTBaTTgyIDUwUTEwNiAxOSAxMTcgMjlRMTIyIDQxIDgyIDUwWiIgZmlsbD0iI2ViODE0MSIgc3Ryb2tlLXdpZHRoPSIyLjciLz4KICAgIDxwYXRoIGQ9Ik0yMiAyNFEyNyAxNiAzOCAxOE05MyAyNlExMDMgMTcgMTExIDE5IiBzdHJva2U9IiNmZmYxYjEiIHN0cm9rZS13aWR0aD0iNC4zIi8+CiAgICA8cmVjdCB4PSIxNSIgeT0iNTIiIHdpZHRoPSIxMTciIGhlaWdodD0iMjUiIHJ4PSI2IiBmaWxsPSIjZmI1YzViIi8+CiAgICA8cGF0aCBkPSJNMjMgNThINDhNOTkgNThIMTIzIiBzdHJva2U9IiNmZmFiODciIHN0cm9rZS13aWR0aD0iNCIvPgogICAgPHBhdGggZD0iTTU4IDUySDg3Vjc3SDU4WiIgZmlsbD0iI2ZmZDQ3YSIvPgogICAgPHBhdGggZD0iTTYyIDUxUTM5IDU1IDI5IDc1TDQ1IDY5TDQ4IDg0UTUyIDY1IDcwIDUzTTgyIDUxUTEwOCA1NSAxMTQgNzZMMTAwIDY5TDk2IDgyUTk0IDY5IDc2IDUzIiBmaWxsPSIjZmZiZDViIiBzdHJva2Utd2lkdGg9IjIuOCIvPgogICAgPHJlY3QgeD0iNTkiIHk9IjM1IiB3aWR0aD0iMjYiIGhlaWdodD0iMjMiIHJ4PSI4IiBmaWxsPSIjZmZkMDcxIi8+CiAgICA8cGF0aCBkPSJNNjUgNDVRNjUgNDEgNzAgNDEiIHN0cm9rZT0iI2ZmZjZiYiIgc3Ryb2tlLXdpZHRoPSI0LjUiLz4KICA8L2c+Cjwvc3ZnPgo=",alt:"",draggable:"false"}))),React.createElement("canvas",{id:"snowfall","aria-hidden":"true"}),React.createElement("section",{id:"letter"},React.createElement("h1",{id:"bubble","aria-live":"polite","aria-atomic":"true"},React.createElement("span",{key:e},l?l.text:b?"it\u2019s ok. bye":React.createElement(j,null))),l?React.createElement("div",{id:"buttons",className:"playback"},React.createElement("button",{className:"round","aria-label":"Previous",onClick:()=>{i(!0),f(e===0?"ask":e-1)}},React.createElement("svg",{viewBox:"0 0 24 24"},React.createElement("path",{d:"M14 5L7 12L14 19"}))),React.createElement("button",{className:"round","aria-label":v?"Play story":"Pause story",onClick:()=>i(!v)},React.createElement("svg",{viewBox:"0 0 24 24"},v?React.createElement("path",{d:"M7 4L19 12L7 20Z",fill:"currentColor"}):React.createElement("path",{d:"M8 5V19M16 5V19",strokeWidth:"4"}))),React.createElement("button",{id:"next",className:"btn primary",ref:M,onClick:Z},W,React.createElement("svg",{viewBox:"0 0 24 24"},React.createElement("path",{d:"M5 12H20M14 6L20 12L14 18"})))):b?React.createElement("div",{id:"buttons"},React.createElement("button",{id:"again",className:"btn primary",ref:M,onClick:()=>R("ask")},"Try again")):React.createElement("div",{id:"buttons"},React.createElement("button",{className:"btn primary yes",ref:M,onClick:()=>{window.prepareBearAudio();R(0)}},React.createElement(E,null),"Yes, I do"),React.createElement("button",{className:"btn no",onClick:()=>{window.prepareBearAudio("no");R("sad")}},"No\u2026")))),c&&React.createElement(Y,{origin:c,music:B}),w==="ask"&&(window.AudioContext||window.webkitAudioContext)&&React.createElement("button",{id:"hear-dudu",type:"button",onClick:window.hearDudu},
+},[b,N,t,o]);function Z(){if(e<T.length-1)return f(e+1);const n=P.current.getBoundingClientRect(),m={x:n.left+n.width/2,y:n.top+n.height/3},h=C.current.getBoundingClientRect();V({star:m,sparks:[m,{x:h.left,y:h.bottom},{x:h.right,y:h.bottom},{x:h.left+h.width/2,y:h.top}]})}x(()=>{if(!l||v||!o||c)return;const n=setTimeout(Z,l.duration);return()=>clearTimeout(n)},[e,v,o,c]);function R(n){a(!1),L(!1),i(t),f(n)}function O(){if(l)return Z();a(n=>!n),k.current?.burst(C.current.getBoundingClientRect()),B.current?.play(84)}return React.createElement("main",{className:c?"opening":""},React.createElement("div",{ref:D,id:"scene"},React.createElement("canvas",{id:"village","aria-hidden":"true"}),React.createElement("img",{id:"caption",src:"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgMjk1IDYxIj4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmUwYjYiIHN0cm9rZS13aWR0aD0iMi41NSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2IDYpIHJvdGF0ZSgtMiAxNDkgMjIpIj4KICAgIDwhLS0gV2l0aCAtLT4KICAgIDxwYXRoIGQ9Ik0xIDIyUS0zIDE1IDcgMTFRMTIgMTAgOSAyM0M0IDQ4IDEzIDQwIDIzIDE2QzE3IDU4IDM4IDI5IDM4IDdDMzggMSAzMiA2IDM1IDE1UTM3IDIzIDQ3IDIwIi8+CiAgICA8cGF0aCBkPSJNNDcgMjBDNDUgMjYgMzggNDUgNTYgMjZNNDkgMTNsMSAtMk02NSA2UTQ1IDU3IDcwIDI3TTUyIDIwTDczIDE1TTY4IDM1UTgyIC01IDg1IDNDODggMTEgNzYgMjEgNzMgMjZRODYgMTEgODQgMjZRODAgNDEgOTYgMjQiLz4KICAgIDwhLS0gbG92ZSAtLT4KICAgIDxwYXRoIGQ9Ik0xMDIgMjlDMTEwIDIxIDEyMiAxIDExNSAzQzEwNyA2IDkzIDU1IDExOSAyN0MxMTIgNDAgMTMyIDM0IDEzMCAyMUMxMzAgMTQgMTE2IDIyIDExOSAyOE0xMjQgMjBRMTI1IDI4IDEzOSAyMFExMzQgNDggMTQ5IDIwQzE1MSAxNCAxNDMgMjYgMTU4IDI0TTE1OCAyOEMxNzIgMjIgMTY0IDEzIDE1OCAyM0MxNTEgMzYgMTYyIDM4IDE3NSAyNU0xNzYgMzFMMTcxIDM5Ii8+CiAgICA8IS0tIER1ZHUgLS0+CiAgICA8cGF0aCBkPSJNMTk3IDlRMTkzIDIwIDE4OSAzNk0xODMgMjBDMTc1IDkgMjE5IC02IDIxNiAxMkMyMTQgMjggMTg0IDQ1IDE4NSAzMlExODUgMjkgMTk1IDI4Ii8+CiAgICA8cGF0aCBpZD0idSIgZD0iTTIxOCAyMVEyMDkgNDcgMjI5IDIwUTIyMiA0MyAyMzggMjYiLz4KICAgIDxwYXRoIGQ9Ik0yNDggMjNRMjQ1IDEzIDIzNyAyNUMyMzAgMzkgMjQ4IDM1IDI1NyA0UTI0MCA1MSAyNjIgMjQiLz4KICAgIDx1c2UgeGxpbms6aHJlZj0iI3UiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQ0IC0xKSIvPgogICAgPHBhdGggc3Ryb2tlLXdpZHRoPSIxLjU1IiBkPSJNMTgyIDQ2UTIxMSAzOCAyNjUgNDAiLz4KICA8L2c+Cjwvc3ZnPgo=",alt:"With love, Dudu",draggable:"false"}),React.createElement("div",{id:"pictures"},React.createElement("button",{id:"stage",ref:C,className:w==="ask"?"waiting":void 0,disabled:b,onClick:O,title:w==="ask"?"Give Dudu a hug":void 0,"aria-label":b?void 0:l?I[w]+". "+W:r?"Back to Dudu":"Give Dudu a hug"},React.createElement(Q,{pose:w,playing:o&&!t&&(!l||!v)&&!c,finished:!!c}),w==="ask"&&React.createElement("span",{className:"valentine","aria-hidden":"true"},React.createElement(E,null),React.createElement(E,null)),React.createElement("img",{className:"envelope",src:"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjAgMTI4IiBmaWxsPSJub25lIiBzdHJva2U9IiM1NzMyMzkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIzIj4KICA8IS0tIEEgc3ByaWcgb2YgcGluZSB0dWNrZWQgYmVoaW5kIGEgbGV0dGVyIC0tPgogIDxnIHRyYW5zZm9ybT0icm90YXRlKC0xMCA3NiA5MCkiPgogICAgPHBhdGggZD0iTTc1IDkxUTI2IDg5IDYgNTRRMTkgNTQgMjggNTlMMjAgNDJRMzcgNDQgNDcgNTlMNDYgNDRRNjggNTEgNzUgOTFaIiBmaWxsPSIjNDM4Mzc3Ii8+CiAgICA8cGF0aCBkPSJNNzAgODdRNTIgNzIgMjQgNjFNNDYgNzFMNDEgNThNNTYgNzdMMzQgNzYiIHN0cm9rZT0iIzE5NGU1MCIgc3Ryb2tlLXdpZHRoPSIyLjQiLz4KICAgIDxwYXRoIGQ9Ik03MiA3NVE0MiA1NSA1OCAxNkw2OSAzMVE2NiAyMCA3MyA3UTg3IDE4IDg2IDMxTDk3IDIwUTEwNSA1MiA3MiA3NVoiIGZpbGw9IiM2MjllODYiLz4KICAgIDxwYXRoIGQ9Ik03MyA4MEw3NyAyNU03NSA0N0w2NiAzNE03NSA1M0w4OCAzOSIgc3Ryb2tlPSIjMTk0ZTUwIiBzdHJva2Utd2lkdGg9IjIuNCIvPgogICAgPHBhdGggZD0iTTcyIDczUTgzIDQwIDEyMiAzOUwxMTcgNTFMMTQxIDQ5UTEzMyA3NyA3MiA3M1oiIGZpbGw9IiMzYzgwNzMiLz4KICAgIDxwYXRoIGQ9Ik03NyA3MkwxMjIgNTRNMTAwIDYzTDEwOCA1MSIgc3Ryb2tlPSIjMTk0ZTUwIiBzdHJva2Utd2lkdGg9IjIuNCIvPgogICAgPGcgZmlsbD0iI2UyNGY1NSI+CiAgICAgIDxjaXJjbGUgY3g9IjYwIiBjeT0iNTAiIHI9IjEwIi8+PGNpcmNsZSBjeD0iNzkiIGN5PSI0OSIgcj0iOSIvPjxjaXJjbGUgY3g9IjcwIiBjeT0iNjIiIHI9IjExIi8+CiAgICA8L2c+CiAgICA8cGF0aCBkPSJNNTYgNDdsMi0xTTc2IDQ2bDEtMU02NiA1OWwyLTEiIHN0cm9rZT0iI2ZmZDRjMCIgc3Ryb2tlLXdpZHRoPSI0Ii8+CiAgPC9nPgogIDxnIHRyYW5zZm9ybT0icm90YXRlKDEwIDk4IDg4KSI+CiAgICA8cmVjdCB4PSI0MSIgeT0iNTIiIHdpZHRoPSIxMDkiIGhlaWdodD0iNjUiIHJ4PSI2IiBmaWxsPSIjZmZmM2QzIi8+CiAgICA8cGF0aCBkPSJNNDIgMTExTDg4IDc4UTk1IDc0IDEwMyA3OEwxNDkgMTEyIiBmaWxsPSIjZmZlNWJmIiBzdHJva2U9IiNiYTgzNjYiIHN0cm9rZS13aWR0aD0iMi4zIi8+CiAgICA8cGF0aCBkPSJNNDQgNTVMODkgODdROTYgOTIgMTAzIDg3TDE0OCA1NSIgZmlsbD0iI2ZmZjdkZiIgc3Ryb2tlPSIjODY1MzQ3IiBzdHJva2Utd2lkdGg9IjIuNSIvPgogICAgPHBhdGggZD0iTTk1IDk2QzkxIDkxIDc3IDg2IDgyIDc3UTg4IDY5IDk2IDc3QzEwMyA2OCAxMTUgNzcgMTA4IDg1UTEwNCA5MCA5NSA5NloiIGZpbGw9IiNkYjQ1NTciIHN0cm9rZS13aWR0aD0iMi41Ii8+CiAgICA8cGF0aCBkPSJNODcgODBsMi0yIiBzdHJva2U9IiNmZmI1YTMiLz4KICA8L2c+Cjwvc3ZnPgo=",alt:"",draggable:"false"}),React.createElement("img",{ref:P,className:"parcel",src:"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDMgMTM5IiBmaWxsPSJub25lIiBzdHJva2U9IiM1NDJmMzciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIzLjMiPgogIDxnIHRyYW5zZm9ybT0icm90YXRlKC01IDc0IDgwKSI+CiAgICA8cGF0aCBkPSJNMjUgNjdIMTIzVjEyNVExMjMgMTMxIDExNyAxMzFIMzBRMjUgMTMxIDI1IDEyNVoiIGZpbGw9IiNkODQ0NTIiLz4KICAgIDxwYXRoIGQ9Ik0yNyA2N0gxMjFWODhMMjcgODNaIiBmaWxsPSIjYjUzMjQzIiBzdHJva2U9Im5vbmUiLz4KICAgIDxwYXRoIGQ9Ik0yNSA3M1YxMjRRMjUgMTMxIDMxIDEzMUgxMTdRMTIzIDEzMSAxMjMgMTI2VjczIi8+CiAgICA8cGF0aCBkPSJNNjAgNzNIODVWMTMxSDYwWiIgZmlsbD0iI2ZmYmI2MyIvPgogICAgPHBhdGggZD0iTTY1IDgxVjEyNSIgc3Ryb2tlPSIjZmZkZjkxIiBzdHJva2Utd2lkdGg9IjQiLz4KICAgIDxwYXRoIGQ9Ik0zMyA5NXY0TTExMiA5OHYyTTQ2IDExNnYyTTk3IDExOHYxIiBzdHJva2U9IiNmZjllODYiIHN0cm9rZS13aWR0aD0iNSIvPgogICAgPHBhdGggZD0iTTY4IDU3UTMxIDUxIDIwIDM0QzQgOCAzOSA1IDU0IDIyUTY3IDM2IDczIDUyUTg1IDggMTEyIDEzQzE0NiAxOCAxMjYgNTUgNzMgNTdaIiBmaWxsPSIjZmZjMTVkIi8+CiAgICA8cGF0aCBkPSJNNjIgNTBRMjcgNDYgMjggMzFRMzUgMTYgNjIgNTBaTTgyIDUwUTEwNiAxOSAxMTcgMjlRMTIyIDQxIDgyIDUwWiIgZmlsbD0iI2ViODE0MSIgc3Ryb2tlLXdpZHRoPSIyLjciLz4KICAgIDxwYXRoIGQ9Ik0yMiAyNFEyNyAxNiAzOCAxOE05MyAyNlExMDMgMTcgMTExIDE5IiBzdHJva2U9IiNmZmYxYjEiIHN0cm9rZS13aWR0aD0iNC4zIi8+CiAgICA8cmVjdCB4PSIxNSIgeT0iNTIiIHdpZHRoPSIxMTciIGhlaWdodD0iMjUiIHJ4PSI2IiBmaWxsPSIjZmI1YzViIi8+CiAgICA8cGF0aCBkPSJNMjMgNThINDhNOTkgNThIMTIzIiBzdHJva2U9IiNmZmFiODciIHN0cm9rZS13aWR0aD0iNCIvPgogICAgPHBhdGggZD0iTTU4IDUySDg3Vjc3SDU4WiIgZmlsbD0iI2ZmZDQ3YSIvPgogICAgPHBhdGggZD0iTTYyIDUxUTM5IDU1IDI5IDc1TDQ1IDY5TDQ4IDg0UTUyIDY1IDcwIDUzTTgyIDUxUTEwOCA1NSAxMTQgNzZMMTAwIDY5TDk2IDgyUTk0IDY5IDc2IDUzIiBmaWxsPSIjZmZiZDViIiBzdHJva2Utd2lkdGg9IjIuOCIvPgogICAgPHJlY3QgeD0iNTkiIHk9IjM1IiB3aWR0aD0iMjYiIGhlaWdodD0iMjMiIHJ4PSI4IiBmaWxsPSIjZmZkMDcxIi8+CiAgICA8cGF0aCBkPSJNNjUgNDVRNjUgNDEgNzAgNDEiIHN0cm9rZT0iI2ZmZjZiYiIgc3Ryb2tlLXdpZHRoPSI0LjUiLz4KICA8L2c+Cjwvc3ZnPgo=",alt:"",draggable:"false"})),e==="ask"&&!c&&React.createElement(Note,null)),React.createElement("canvas",{id:"snowfall","aria-hidden":"true"}),React.createElement("section",{id:"letter"},React.createElement("h1",{id:"bubble","aria-live":"polite","aria-atomic":"true"},React.createElement("span",{key:e},l?l.text:b?"it\u2019s ok. bye":React.createElement(j,null))),l?React.createElement("div",{id:"buttons",className:"playback"},React.createElement("button",{className:"round","aria-label":"Previous",onClick:()=>{i(!0),f(e===0?"ask":e-1)}},React.createElement("svg",{viewBox:"0 0 24 24"},React.createElement("path",{d:"M14 5L7 12L14 19"}))),React.createElement("button",{className:"round","aria-label":v?"Play story":"Pause story",onClick:()=>i(!v)},React.createElement("svg",{viewBox:"0 0 24 24"},v?React.createElement("path",{d:"M7 4L19 12L7 20Z",fill:"currentColor"}):React.createElement("path",{d:"M8 5V19M16 5V19",strokeWidth:"4"}))),React.createElement("button",{id:"next",className:"btn primary",ref:M,onClick:Z},W,React.createElement("svg",{viewBox:"0 0 24 24"},React.createElement("path",{d:"M5 12H20M14 6L20 12L14 18"})))):b?React.createElement("div",{id:"buttons"},React.createElement("button",{id:"again",className:"btn primary",ref:M,onClick:()=>R("ask")},"Try again")):React.createElement("div",{id:"buttons"},React.createElement("button",{className:"btn primary yes",ref:M,onClick:()=>{window.prepareBearAudio();R(0)}},React.createElement(E,null),"Yes, I do"),React.createElement("button",{className:"btn no",onClick:()=>{window.prepareBearAudio("no");R("sad")}},"No\u2026")))),c&&React.createElement(Y,{origin:c,music:B}),w==="ask"&&(window.AudioContext||window.webkitAudioContext)&&React.createElement("button",{id:"hear-dudu",type:"button",onClick:window.hearDudu},
 React.createElement("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.9,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true"},
 React.createElement("path",{d:"M3 9h4l5-4v14l-5-4H3z M16 9a4 4 0 0 1 0 6 M19 6a8 8 0 0 1 0 12"})),"Hear Dudu"),React.createElement(H,{music:B}))}if(window.treeOnly)window.treeOnly();else invitation.render(React.createElement(A,null));})();
 
