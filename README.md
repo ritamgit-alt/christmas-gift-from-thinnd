@@ -20,6 +20,8 @@ One link. One very important question. Kisses. A star to tap. Then a whole 3D Ch
 
 **December 2026: the tree is a group chat now.**
 
+- 🤐 **Secret notes in presents.** One present can hold a note and a photo for one person. They get their own link, and that present wiggles with an **open me** tag. Everyone else just gets a normal wish.
+- 🎀 **No more floating baubles.** The lowest ones used to hover next to the tree. Now they actually hang in the branches.
 - 🎠 **Everything moves now.** Leave it alone and the tree, sky and hills glide round together, one lap every 75 seconds. Drag whenever you like. It waits 3 seconds, then carries on.
 - 🌕 **The moon breathes.** Its glow slowly swells and fades, in and out. Try matching it. Very calming.
 - 🌲 **Greener tree, brighter baubles.** Actual Christmas green, and the baubles look like glass sweets.
@@ -52,6 +54,7 @@ Refresh to watch it all again.
 | Sending it to | Use | What they get |
 | --- | --- | --- |
 | Your Bubu | [the main link](https://christmas-gift-from-thinnd.vercel.app/) | The full story, then the tree |
+| Someone with a secret note | their own private link | The shared tree, plus a present with a note and photo just for them |
 | Literally anyone else | the main link + [`?to=Mum`](https://christmas-gift-from-thinnd.vercel.app/?to=Mum) | The shared tree with their name on it, messages included |
 
 Swap `Mum` for any name. Heads up: the story isn't locked, so anyone with the main link can watch it. Old `bubu.html` links still work.
@@ -97,6 +100,7 @@ To read what everyone else wrote, tap a tagged bauble or open **Christmas messag
 
 - **Sound:** most browsers stay quiet until you tap something. On iPhones with iOS 16.4 or later, it's meant to play even on silent, so maybe not in a lecture.
 - **Bubu's tree is separate.** No messages, no shared baubles, nothing sent anywhere. Colours added there stay in that browser.
+- **Secret notes are properly locked.** The note and photo are encrypted, and the key is only in that person's link. It's not in this repo, and your browser never sends it to the site. Anyone they forward the link to can open it though, so choose your bestie wisely.
 - **No app, no sign-up, no ads, no trackers.** Just vibes.
 - **Reduced motion:** if your device asks for less movement, the card listens.
 - **No 3D support?** You get a still version of the tree, and the gifts, music, colours and messages still work.
@@ -127,6 +131,8 @@ The tree has up to 5,760 needle sprays and starts with 118 baubles. It gets buil
 | `scene/board.js` | Keeps your tree in step with everyone else's |
 | `api/notes.js` | Saves the shared baubles and messages |
 | `scene/parcels.js` | The five presents and their ribbons |
+| `scene/gift.jsx` | Unlocks the secret note in the middle present |
+| `assets/gift.bin` | That note and its photo, encrypted |
 | `scene/explosion.js` | The chaos |
 | `scene/horizon.js` | The night all the way round: forests, northern lights, moon, stars and snow |
 | `scene/night.js` | A painted sky for devices that can't do the 3D one |
