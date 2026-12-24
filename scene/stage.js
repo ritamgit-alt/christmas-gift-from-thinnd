@@ -502,13 +502,15 @@ export function createStage(root,fromDudu,ready,tapped) {
   resize();visibility();
   return {
     place,
-    // Hang everyone's baubles over this browser's own colours, with a tag on
-    // each one that carries a message.
-    show(items){
-      shared=true;
-      placed=new Map([...own,...items.map(i=>[i.slot,i.color])]);
-      taken=new Set(items.map(i=>i.slot));
-      noted=items.filter(i=>i.text).map(i=>i.slot);
+    // Put a white tag on each of `tags`. `items`, once they are known, are
+    // everyone's baubles, hung over this browser's own colours.
+    show(tags,items){
+      noted=tags;
+      if(items){
+        shared=true;
+        placed=new Map([...own,...items.map(i=>[i.slot,i.color])]);
+        taken=new Set(items.map(i=>i.slot));
+      }
       decorate();refresh();
     },
     // Returns the bauble's colour, or null while the tree is in pieces.
