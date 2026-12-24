@@ -20,6 +20,7 @@ One link. One very important question. Kisses. A star to tap. Then a whole 3D Ch
 
 **December 2026: the tree is a group chat now.**
 
+- 🤫 **The tree drops hints.** A few seconds in, it whispers that it's hiding something. No spoilers on the page, but there are some below.
 - 🎅 **Santa flies over.** Tap the big star a fourth time and he crosses the sky with his reindeer, lighting it up as he goes. Sound on for this one.
 - 💌 **Shared messages.** Hang a bauble, write something on it, and everyone with a tree link can read it.
 - 🔍 **Bauble zoom.** Tap a tagged bauble and fly right up to it.
