@@ -7,7 +7,7 @@ function sprayGeometry(small){
   const vertices=[],colors=[];
   function triangle(a,b,c,shade){
     vertices.push(...a,...b,...c);
-    for(const light of shade)colors.push(light*.73,light,light*.87);
+    for(const light of shade)colors.push(light*.58,light,light*.42);
   }
   const base=[0,0,0],tip=[0,.17,1];
   for(const s of [-1,1]){
@@ -47,7 +47,7 @@ export function* foliage(tree,small,solid){
   const sprays=new T.InstancedMesh(sprayGeometry(small),mat,6800);
   const m=new T.Matrix4(),axis=new T.Vector3(),across=new T.Vector3(),up=new T.Vector3();
   const light=new T.Color(),vertical=new T.Vector3(0,1,0);
-  const greens=['#175528','#104521','#113920','#0d3a1c','#1d602e','#145133'].map(c=>new T.Color(c));
+  const greens=['#1c7a29','#146621','#14531f','#10551c','#26892f','#18732c'].map(c=>new T.Color(c));
   let index=0;
   function twig(a,b,width,shade){
     axis.subVectors(b,a);

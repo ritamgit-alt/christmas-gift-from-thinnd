@@ -30,11 +30,15 @@ The side panels need a screen that is at least 930 by 610 pixels and clearly wid
 
 A touch keyboard covers the page without resizing it, so the note moves up by whatever the keyboard hides. Phones can also take the 3D context away while the page is in the background. The still picture fills in, and the 3D tree returns as soon as the context does.
 
+"Made by Thinnd" sits in the bottom left corner of every page. On wide screens it mirrors the Explode button. On phones it shrinks to two short lines beside the messages button. Taps pass straight through it.
+
 ## All the way round
 
-A drag moves the visitor, not just the tree. Sideways, the forests, moon and northern lights sweep past behind it. Pulling down lifts the camera for a view over the hill, and pushing up lowers it until the sky opens. The arrow keys do the same in steps, and **R** glides back to the opening view. Left alone, only the tree turns, slowly, so the moon stays where the visitor put it.
+A drag moves the visitor, not just the tree. Sideways, the forests, moon and northern lights sweep past behind it. Pulling down lifts the camera for a view over the hill, and pushing up lowers it until the sky opens. The arrow keys do the same in steps, and **R** glides back to the opening view. Left alone, the tree and the landscape turn together, once every 75 seconds. A drag stops them, and they set off again three seconds after it ends.
 
-`scene/horizon.js` draws the landscape on its own canvas with one small shader and one batch of points. The treetops and the curtains of light are rows of numbers indexed by compass direction, so there is no picture to stretch or seam to hide. The snow is a real hill: the shader works out where each line of sight meets it. The canvas is redrawn only when the view changes, at a lower resolution while moving if the device can't keep up, and sharp again once it stops.
+`scene/horizon.js` draws the landscape on its own canvas with one small shader and one batch of points. The treetops and the curtains of light are rows of numbers indexed by compass direction, so there is no picture to stretch or seam to hide. The snow is a real hill: the shader works out where each line of sight meets it. It is nearly always moving, so it is drawn at up to 1.6 pixels per CSS pixel, and fewer if the device can't keep up. With reduced motion it holds still and is drawn at full sharpness.
+
+The light around the moon beats like a calm heart: two swells, then a rest, every 1.9 seconds. The disc itself keeps its size and brightness. The painted sky repeats the beat in CSS, and reduced motion turns both off.
 
 The fir and the presents have no perspective, so that a tap always lands on what is drawn. They tip half as far as the landscape, which keeps the undersides of the presents hidden and their fronts clear of the buttons. The presents don't go around with the tree, because each one has to stay within reach. Their buttons, the star's button and the white tags all follow the tilt. A close-up levels the camera first and puts the tilt back afterwards. The moon dims when it passes behind the greeting. Big snowflakes slide one way and small ones the other, as things in front of the tree and behind it would.
 
@@ -48,7 +52,7 @@ The blue spiral starts dark. Once the tree is there, a spark comes out from unde
 
 ## Santa's flight
 
-The fourth tap on the star, right after the shooting stars, sends Santa across the sky. He comes up from the far ridge, passes behind the star, which flares in answer, and leaves beside the moon. If the visitor has wandered off, the view swings back to the moon as he sets out. He belongs to the sky, so a drag during the flight moves him with it. The scale changes along the path, so he comes closer and then recedes. Wide screens get eight reindeer and Rudolph, and phones get four and Rudolph so that each stays readable. Taps on the star only ring until he has gone, and then the count starts again. Both trees have him.
+The fourth tap on the star, right after the shooting stars, sends Santa across the sky. He comes up from the far ridge, passes behind the star, which flares in answer, and leaves beside the moon. If the visitor has wandered off, the view swings back to the moon as he sets out. He belongs to the sky, so a drag during the flight moves him with it. The sky stops turning by itself until he has gone, or he would miss the star. The scale changes along the path, so he comes closer and then recedes. Wide screens get eight reindeer and Rudolph, and phones get four and Rudolph so that each stays readable. Taps on the star only ring until he has gone, and then the count starts again. Both trees have him.
 
 `scene/santa.html` sculpts the reindeer and the sleigh from signed distance fields, lit to match the baubles. The page itself only loads two small sheets of pictures, `assets/reindeer.webp` (16 steps of a gallop) and `assets/santa.webp` (12 steps of a wave), and only after the first tap on the star. If they don't arrive, the shooting stars come back instead.
 
@@ -64,8 +68,8 @@ The music box in `scene/music.js` is built from oscillators. Presents and the st
 
 ## Keeping the frame light
 
-The evergreen uses 5,760 instances of one needle spray around a shaded core. Compact screens use 4,080 sprays with fewer needles. The 118 original baubles and the empty places between them have stable positions across screen sizes. The baubles share a sphere using [Three.js instancing](https://threejs.org/docs/pages/InstancedMesh.html). Grouping the cord, caps and foliage reduces work per frame. The [drawing buffer](https://threejs.org/manual/pages/responsive.html) has a pixel budget independent of CSS size and can step down further on slower devices.
+The evergreen uses 5,760 instances of one needle spray around a shaded core. Compact screens use 4,080 sprays with fewer needles. The 118 original baubles and the empty places between them have stable positions across screen sizes. The baubles share a sphere using [Three.js instancing](https://threejs.org/docs/pages/InstancedMesh.html). Grouping the cord, caps and foliage reduces work per frame. The needles are a pure green with little blue in it, and each bauble glows faintly in its own colour, so neither turns grey against the blue night. The [drawing buffer](https://threejs.org/manual/pages/responsive.html) has a pixel budget independent of CSS size and can step down further on slower devices.
 
 The invitation builds the landscape, geometry and shaders on detached canvases while the star game runs, in slices of about five milliseconds. It also draws every piece once so the buffers are on the GPU. After the third tap the finished canvases move into the page, and the star continues from where the invitation left it.
 
-Reduced motion pauses automatic rotation and falling snow. The arrow keys and drag still work in 3D. Three taps on the star fade in a few stationary lights when reduced motion is enabled. When WebGL 2 is unavailable the card uses a transparent render of this same tree. The music, star, gifts and colour palette remain available.
+Reduced motion pauses automatic rotation and falling snow. The arrow keys and drag still work in 3D. Three taps on the star fade in a few stationary lights when reduced motion is enabled. When WebGL 2 is unavailable the card uses a transparent render of this same tree. That picture leaves out the white tags, which the page draws over it. The music, star, gifts and colour palette remain available.

@@ -10,6 +10,9 @@ main.still{cursor:default}
 canvas,#fallback,header,footer{position:absolute;pointer-events:none}
 .scenery{position:absolute;inset:0;pointer-events:none}
 #moon{position:absolute;pointer-events:none;left:calc(50% + var(--moon-side));top:var(--moon-height);width:calc(4.5 * var(--s));aspect-ratio:1;translate:-50% -50%;background:radial-gradient(closest-side,#f3f6ff 0 13%,#fffffff2 14%,#eff3ff84 16%,#c9d4eb4d 40%,#bac9e400 100%)}
+#moon::after{content:'';position:absolute;inset:-18%;background:radial-gradient(closest-side,#0000 0 11%,#eff3ff5c 12%,#c9d4eb2e 38%,#bac9e400 100%);opacity:0;animation:heartbeat 1.9s linear infinite}
+@keyframes heartbeat{0%,48%,100%{opacity:0;scale:.86}7%{opacity:1;scale:1}19%{opacity:.18;scale:.9}26%{opacity:.62;scale:.95}}
+@media(prefers-reduced-motion:reduce){#moon::after{animation:none}}
 /* The painted sky and its moon only stand in where the 3D one can't be drawn. */
 main:not(.flat) :is(#village,#moon),.flat #horizon{display:none}
 #glow,#sleigh{display:none;left:0;top:0}
@@ -93,6 +96,9 @@ article p{font:20px/1.53 Georgia,serif;margin:0 auto 23px}
 .scatter,.open-tray,.palette button,.tip{position:absolute;background:var(--glass);border:var(--line);border-radius:8px;box-shadow:0 3px 14px #0001}
 .scatter{right:max(var(--edge),env(safe-area-inset-right));bottom:max(15px,2dvh);min-height:42px;padding:0 16px}
 .decor .open-tray{display:none}
+/* Mirrors the explode button on wide screens. On small ones it is plain text at the end of the bottom row. */
+.credit{position:absolute;left:max(var(--edge),env(safe-area-inset-left));bottom:max(15px,2dvh);height:42px;padding:0 16px;display:flex;align-items:center;gap:.28em;background:var(--glass);border:var(--line);border-radius:8px;font-size:14px;pointer-events:none}
+.credit span{color:#ffda8a}
 .palette{--size:clamp(38px,6.1dvh,52px);position:absolute;right:max(var(--edge),env(safe-area-inset-right));top:50%;translate:0 -50%;display:grid;grid-template-columns:repeat(2,var(--size));gap:7px;align-items:center}
 .palette button{position:relative;width:var(--size);height:var(--size);cursor:grab;touch-action:pinch-zoom}
 .orb{position:relative;width:58%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fff 0%,#ffffffe0 5%,transparent 10%),radial-gradient(circle at 69% 25%,#fffb 1%,transparent 10%),radial-gradient(circle at 39% 31%,#ffffff44,transparent 46%,#0d0e292b 65%,#03052066 84%,#fff8),var(--ink);box-shadow:inset 0 0 2px #ffffff80,0 2px 6px #0006;translate:0 7%;pointer-events:none}
@@ -118,6 +124,9 @@ article p{font:20px/1.53 Georgia,serif;margin:0 auto 23px}
  .decor .scatter,.decor .open-tray{height:42px;min-width:42px;top:auto;bottom:var(--low);border-radius:22px}
  .decor .scatter{padding:0;right:max(9px,env(safe-area-inset-right))}
  .decor .open-tray{display:flex;left:50%;translate:-50%;padding:0 18px;font-size:15px}
+ .credit{left:var(--edge);bottom:var(--low);padding:0;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;background:none;border:0;color:#243452;font-size:11px;line-height:1.2;font-weight:600;text-shadow:0 0 4px #dfe8f8,0 0 8px #dfe8f8}
+ .credit span{color:inherit}
+ .decor:has(.messages) .credit{left:calc(var(--edge) + 50px)}
  .palette{display:none;right:6px;--size:clamp(37px,7dvh,46px);gap:4px;padding:6px;background:#040a1cf2;border-radius:12px;z-index:2;max-height:84dvh;overflow:auto}
  .palette.expanded{display:grid}
  .tip{font-size:12px;padding:5px 2px}
@@ -128,6 +137,13 @@ article p{font:20px/1.53 Georgia,serif;margin:0 auto 23px}
  /* Beside the explode button, clear of a notch. */
  .palette{grid-template-columns:repeat(3,36px);--size:36px;right:calc(max(9px,env(safe-area-inset-right)) + 54px)}
  .tip{font-size:11px}
+ .credit{color:#eaf0fc;text-shadow:0 0 3px #0a1530,0 0 7px #0a1530}
+ .decor:has(.messages) .credit{left:calc(var(--edge) + 168px)}
+}
+@media(max-width:340px){
+ .decor .open-tray{left:56.5%}
+ .credit{font-size:10px}
+ .decor:has(.messages) .credit{left:calc(var(--edge) + 46px)}
 }
 @media(max-height:430px) and (max-width:635px){
  .decor .open-tray{font-size:0;gap:0;padding:0}
@@ -135,7 +151,7 @@ article p{font:20px/1.53 Georgia,serif;margin:0 auto 23px}
 /* Leave the bottom row of gifts unobstructed on shorter phones. */
 @media(max-height:670px) and (max-width:929px){
  .decor{--low:calc(env(safe-area-inset-bottom) + 6px);}
- .decor .scatter,.decor .open-tray{height:clamp(34px,6.6dvh,41px);min-height:0}
+ .decor .scatter,.decor .open-tray,.credit{height:clamp(34px,6.6dvh,41px);min-height:0}
  .music{top:calc(env(safe-area-inset-top) + 4px);right:max(5px,env(safe-area-inset-right));width:35px;height:35px}
 }
 /* The small round buttons take a finger's width. */

@@ -68,6 +68,7 @@ export function Decorate({stage,hung,left,loading,full,children}){
     </nav>
     <i className="ghost orb" ref={ghost} hidden/>
     <button className="scatter" aria-label="Explode tree" title="Explode tree" onClick={()=>{setTray(false);stage.current.scatter()}}><Icon type="burst"/><span>Explode</span></button>
+    <small className="credit">Made by <span>Thinnd</span></small>
     {children}
   </div>
 }

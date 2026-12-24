@@ -116,6 +116,12 @@ function* newHorizon(canvas,patient){
 function moonrise({width,h,safeTop,scale,ground}){
   return {x:Math.min(width*.317,scale*2.83),y:ground-3.35*scale-Math.max(safeTop+h*.186,ground-7.15*scale)};
 }
+// The light around the moon beats like a calm heart: lub-dub, then a rest.
+const beat=t=>{
+  const pulse=s=>s<0?0:s/.11*Math.exp(1-s/.11);
+  t%=1.9;
+  return pulse(t)+.62*pulse(t-.36);
+};
 const opening=view=>({pan:0,tilt:level,standing:level,moon:moonrise(view),glow:1});
 
 // Build and warm up the scene on detached canvases while the star game runs.
@@ -173,12 +179,13 @@ export function createStage(root,fromDudu,ready,tapped) {
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   // `yaw` turns the fir. `pan` and `tilt` carry the visitor around it, so a drag
   // changes all three, but the fir also turns slowly by itself.
-  const state={yaw:0,pan:0,tilt:level,velocity:0,lift:0,quiet:motion.matches,lastDrag:-6,hit:-10,grab:null,home:null};
+  const state={yaw:0,pan:0,tilt:level,velocity:0,lift:0,quiet:motion.matches,lastDrag:-1.6,stroll:0,watch:1,hit:-10,grab:null,home:null};
   let world,renderer,scene,camera,fir,rim,boxes=[],frame,elapsed=0,prior=0;
   let view,viewKey,width,height,scale,ground,dpr,pixelSize=1,dirty=true;
   let paddedWidth,paddedHeight,moonAt,title,posed,starY;
-  // How the sky is being drawn: at what angle, for how long, and with how much effort.
-  const sky={pan:0,tilt:level,rested:1,strain:0,coarse:false};
+  // How finely the sky is drawn, in pixels per CSS pixel. It is always on the
+  // move, when fewer will do.
+  const sky={strain:0,fine:1.6};
   const particles=[],flakes=Array.from({length:580},()=>({
     x:Math.random(),y:Math.random(),size:Math.random()**3,phase:Math.random()*TAU
   }));
@@ -351,7 +358,13 @@ export function createStage(root,fromDudu,ready,tapped) {
     // Come to a full stop, so the sky is redrawn sharp and then left alone.
     const slow=v=>Math.abs(v)<.006?0:v*Math.exp(-dt*3.5);
     state.velocity=slow(state.velocity);state.lift=slow(state.lift);
-    if(elapsed-state.lastDrag>4)state.yaw+=.082*dt;
+    // Left alone, the visitor strolls around the tree once every 75 seconds. The
+    // sky waits while Santa crosses it, so that he still meets the star.
+    const alone=elapsed-state.lastDrag>3;
+    state.stroll=alone?Math.min(1,state.stroll+dt/1.4):0;
+    state.watch=clamp(state.watch+(sleigh.flying?-dt:dt)/1.4);
+    const pace=.084*ease(state.stroll)*dt;
+    state.yaw+=pace;state.pan+=pace*ease(state.watch);
   }
   // How far something in the sky has moved since the opening view, in pixels.
   function drift(){
@@ -366,12 +379,11 @@ export function createStage(root,fromDudu,ready,tapped) {
     const {x,y}=drift(),mx=width*.5+moonAt.x+x,my=ground-3.35*scale-moonAt.y+y;
     const clear=Math.min(...title.map(([half,bottom])=>Math.hypot(Math.max(0,Math.abs(mx-width*.5)-half),Math.max(0,my-bottom))));
     const glow=.16+.84*T.MathUtils.smoothstep(clear/scale,0,.34);
-    // Draw at a lower resolution while turning if the device can't keep up.
-    const moving=pan!==sky.pan||tilt!==sky.tilt;
-    Object.assign(sky,{pan,tilt,rested:moving?0:sky.rested+dt});
-    if(moving&&dt)sky.strain=Math.max(0,sky.strain+(dt>.028?1:-1));
-    if(sky.strain>8)sky.coarse=true;
-    horizon.draw({...view,pad},{pan,tilt,standing:standing(tilt),moon:moonAt,glow},sky.coarse&&sky.rested<.2?.55:1);
+    // Draw more coarsely if the device can't keep up. A phone that is saving its
+    // battery runs at 30 frames a second, which isn't slow.
+    if(dt&&elapsed>1.5)sky.strain=Math.max(0,sky.strain+(dt>.04?1:-1));
+    if(sky.strain>12){sky.strain=0;sky.fine=Math.max(.7,sky.fine*.75)}
+    horizon.draw({...view,pad},{pan,tilt,standing:standing(tilt),moon:moonAt,glow,beat:state.quiet?0:beat(elapsed)},state.quiet?1:Math.min(1,sky.fine/dpr));
   }
   function aim(){
     const to=closeUp(view);
@@ -533,6 +545,7 @@ export function createStage(root,fromDudu,ready,tapped) {
     const t=state.quiet?0:elapsed;
     const zoom=focus?zoomIn(dt):1;
     if(!state.grab&&!state.quiet&&flight===null&&!focus)travel(dt);
+    else state.stroll=0;
     lean();
     drawSky(dt);
     if(sleigh.draw(dt,drift())){
